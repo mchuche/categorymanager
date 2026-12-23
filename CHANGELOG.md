@@ -18,6 +18,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/). Versions : [SemVer]
 - Dépendances JavaScript mises à jour (axios, Vue…), build avec Vite 8 (Node.js 20.19+).
 - Les dates et identifiants invalides envoyés à l’API sont refusés (erreur 400).
 
+### Corrigé
+- Erreur 504 au chargement avec beaucoup de tickets : chaque comptage parcourt les tickets une seule fois au lieu d'une fois par lot de catégories.
+- Les comptages ne bloquent plus les autres pages GLPI de l'utilisateur.
+
 ### Supprimé
 - Compatibilité GLPI 11 : utiliser la version 0.2.0.
 - Dossier `vendor/` : GLPI charge lui-même les classes de `src/`.

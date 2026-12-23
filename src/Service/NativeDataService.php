@@ -45,16 +45,12 @@ use Ticket;
  * actives de l'utilisateur connecté.
  *
  * Les comptages sont des agrégations SQL directes (GROUP BY) et non des appels au moteur de
- * recherche par catégorie, trop lourds quand il y a des centaines de catégories.
+ * recherche par catégorie, trop lourds quand il y a des centaines de catégories. Chaque comptage
+ * parcourt les tickets une seule fois pour tous les ids : une requête par lot d'ids (IN) relirait
+ * la table à chaque lot, jusqu'au 504 du serveur web sur de gros volumes.
  */
 final class NativeDataService
 {
-    /**
-     * Taille maximale d'une clause IN : au-delà, les agrégations peuvent être très lentes sur de
-     * grosses tables, jusqu'au 504 du serveur web.
-     */
-    private const int ID_CHUNK_SIZE = 80;
-
     /**
      * Catégories ITIL visibles, au format attendu par l'interface Vue.
      *
@@ -132,6 +128,23 @@ final class NativeDataService
      */
     public static function getTicketCountsByCategory(array $ids): array
     {
+        // En « voir tout », l'index de itilcategories_id suffit à compter tous les tickets, sans lire
+        // la table. Les tickets supprimés, en principe peu nombreux, sont déduits à part.
+        if (($_SESSION['glpishowallentities'] ?? false) && $ids !== []) {
+            $field = Ticket::getTable() . '.itilcategories_id';
+            $all = self::countByGroup($ids, $field, ['FROM' => Ticket::getTable()]);
+            $deleted = self::countByGroup(
+                $ids,
+                $field,
+                ['FROM' => Ticket::getTable(), 'WHERE' => [Ticket::getTable() . '.is_deleted' => 1]],
+            );
+            foreach ($all as $id => $nb) {
+                $all[$id] = max(0, $nb - $deleted[$id]);
+            }
+
+            return $all;
+        }
+
         return self::countTicketsByCategory($ids, []);
     }
 
@@ -162,7 +175,7 @@ final class NativeDataService
         $tickets = Ticket::getTable();
         $links = Group_Ticket::getTable();
 
-        return self::countByChunk(
+        return self::countVisibleTickets(
             $ids,
             $links . '.groups_id',
             [
@@ -196,7 +209,7 @@ final class NativeDataService
     {
         $tickets = Ticket::getTable();
 
-        return self::countByChunk(
+        return self::countVisibleTickets(
             $ids,
             $tickets . '.itilcategories_id',
             ['FROM' => $tickets, 'WHERE' => $where],
@@ -204,35 +217,46 @@ final class NativeDataService
     }
 
     /**
-     * Compte les tickets non supprimés des entités actives, regroupés par $field, par lots d'ids.
+     * Compte les tickets non supprimés des entités actives, regroupés par $field.
      *
      * @param list<int> $ids
      * @param array{FROM: string, WHERE: array<mixed>, ...} $criteria
      *
      * @return array<int, int> chaque id demandé => nombre (0 si aucun ticket)
      */
-    private static function countByChunk(array $ids, string $field, array $criteria): array
+    private static function countVisibleTickets(array $ids, string $field, array $criteria): array
     {
         $tickets = Ticket::getTable();
+        // array_merge et non « + » : les critères à clé numérique s'écraseraient entre eux
+        $criteria['WHERE'] = array_merge(
+            $criteria['WHERE'],
+            [$tickets . '.is_deleted' => 0],
+            getEntitiesRestrictCriteria($tickets),
+        );
+
+        return self::countByGroup($ids, $field, $criteria);
+    }
+
+    /**
+     * @param list<int> $ids
+     * @param array<string, mixed> $criteria
+     *
+     * @return array<int, int> chaque id demandé => nombre de lignes (0 si aucune)
+     */
+    private static function countByGroup(array $ids, string $field, array $criteria): array
+    {
         $counts = array_fill_keys($ids, 0);
+        if ($ids === []) {
+            return $counts;
+        }
 
-        foreach (array_chunk($ids, self::ID_CHUNK_SIZE) as $chunk) {
-            $query = $criteria;
-            // DISTINCT : un ticket peut avoir plusieurs liens vers un même groupe
-            $query['SELECT'] = [
-                $field . ' AS group_id',
-                'COUNT DISTINCT' => [$tickets . '.id AS nb'],
-            ];
-            // array_merge et non « + » : les critères à clé numérique s'écraseraient entre eux
-            $query['WHERE'] = array_merge(
-                $criteria['WHERE'],
-                [$field => $chunk, $tickets . '.is_deleted' => 0],
-                getEntitiesRestrictCriteria($tickets),
-            );
-            $query['GROUPBY'] = [$field];
+        $criteria['SELECT'] = [$field . ' AS group_id', 'COUNT' => '* AS nb'];
+        $criteria['GROUPBY'] = [$field];
 
-            foreach (self::fetch($query) as $row) {
-                $counts[self::toInt($row['group_id'])] = self::toInt($row['nb']);
+        foreach (self::fetch($criteria) as $row) {
+            $id = self::toInt($row['group_id']);
+            if (isset($counts[$id])) {
+                $counts[$id] = self::toInt($row['nb']);
             }
         }
 

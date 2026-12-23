@@ -44,6 +44,7 @@ EXTRA_FR: dict[str, str] = {
     "Invalid JSON body.": "Corps JSON invalide.",
     'Invalid "%s" parameter.': "Paramètre « %s » invalide.",
     "Unknown action.": "Action inconnue.",
+    "The server took too long to respond (HTTP 504).": "Le serveur a mis trop de temps à répondre (HTTP 504).",
     "Server error — see the GLPI logs (php-errors) for details.": (
         "Erreur serveur — consultez les journaux GLPI (php-errors) pour le détail."
     ),

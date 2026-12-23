@@ -51,6 +51,7 @@ final class JsCatalog
             'categories_heading' => __('ITIL categories', 'categorymanager'),
             'loading_categories' => __('Loading categories', 'categorymanager'),
             'retry' => __('Retry', 'categorymanager'),
+            'error_gateway_timeout' => __('The server took too long to respond (HTTP 504).', 'categorymanager'),
             'theme_light' => __('Switch to light mode', 'categorymanager'),
             'theme_dark' => __('Switch to dark mode', 'categorymanager'),
             'fullscreen_enter' => __('Full screen chart', 'categorymanager'),

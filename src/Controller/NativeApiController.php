@@ -51,6 +51,7 @@ use Toolbox;
 
 use function Safe\json_decode;
 use function Safe\preg_match;
+use function Safe\session_write_close;
 use function Safe\set_time_limit;
 
 /**
@@ -105,6 +106,12 @@ final class NativeApiController extends AbstractController
                 Response::HTTP_METHOD_NOT_ALLOWED,
                 __('POST method expected.', 'categorymanager'),
             );
+        }
+
+        // Les droits sont vérifiés et la session n'est plus modifiée : libérer son verrou évite de
+        // bloquer les autres pages GLPI de l'utilisateur pendant les comptages
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
         }
 
         // Les agrégations peuvent être longues sur de gros volumes de tickets

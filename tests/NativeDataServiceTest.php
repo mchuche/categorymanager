@@ -79,7 +79,7 @@ final class NativeDataServiceTest extends VisualizerTestCase
         );
     }
 
-    public function testCountsAreCompleteAcrossChunks(): void
+    public function testUnknownIdsAreCountedAsZero(): void
     {
         $this->login();
         $first = $this->createCategory('CM first');
@@ -87,12 +87,28 @@ final class NativeDataServiceTest extends VisualizerTestCase
         $this->createTicket($first);
         $this->createTicket($last);
 
-        // Plus de deux lots de 80 ids, avec les catégories utiles aux deux extrémités
         $counts = NativeDataService::getTicketCountsByCategory([$first, ...range(900000, 900199), $last]);
 
         $this->assertCount(202, $counts);
         $this->assertSame(1, $counts[$first]);
         $this->assertSame(1, $counts[$last]);
+    }
+
+    public function testShowAllEntitiesGivesTheSameCounts(): void
+    {
+        $this->login();
+        $category = $this->createCategory('CM all entities');
+        $child = getItemByTypeName('Entity', '_test_child_1', true);
+        $this->createTicket($category);
+        $this->createTicket($category, [], $child);
+        $this->createTicket($category, ['is_deleted' => 1]);
+        $other = $this->createCategory('CM not requested');
+        $this->createTicket($other);
+
+        $_SESSION['glpishowallentities'] = 1;
+
+        $this->assertSame([$category => 2], NativeDataService::getTicketCountsByCategory([$category]));
+        $this->assertSame([], NativeDataService::getTicketCountsByCategory([]));
     }
 
     public function testNoIdsMeansNoCounts(): void

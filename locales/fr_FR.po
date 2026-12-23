@@ -359,6 +359,9 @@ msgstr "Tableau"
 msgid "Temporal heatmap: month %s/12 (%s)…"
 msgstr "Carte temporelle : mois %s/12 (%s)…"
 
+msgid "The server took too long to respond (HTTP 504)."
+msgstr "Le serveur a mis trop de temps à répondre (HTTP 504)."
+
 msgid "Ticket volume per branch (category + sub-trees) over the last 12 rolling months (window up to today). Use ▶ / ▼ to show subcategories under each business root. The date used is the ticket opening date (GLPI field detected: date or date_creation)."
 msgstr "Volume de tickets par branche (catégorie + sous-arbres) sur les 12 derniers mois glissants (fenêtre jusqu’à aujourd’hui). Utilisez ▶ / ▼ pour afficher les sous-catégories sous chaque racine métier. La date utilisée est la date d’ouverture du ticket (champ GLPI détecté : date ou date_creation)."
 

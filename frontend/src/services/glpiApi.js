@@ -30,9 +30,10 @@ import axios from 'axios'
 
 /**
  * Taille max d’ids par POST vers `route /native` (ticket_counts, plages, groupes).
- * Plusieurs requêtes courtes évitent un seul POST très long → 504 Gateway Time-out (nginx).
+ * Volontairement grande : côté PHP, chaque POST parcourt les tickets une fois, quel que soit le
+ * nombre d’ids. Découper davantage multiplie d’autant la durée totale.
  */
-const CM_NATIVE_POST_CHUNK = 75
+const CM_NATIVE_POST_CHUNK = 10000
 
 /**
  * Service GLPI : deux transports possibles.

@@ -26,6 +26,8 @@
  * -------------------------------------------------------------------------
  */
 
+import { cmT } from '../i18n.js'
+
 /**
  * Message lisible à partir d’une erreur Axios / fetch.
  * - FastAPI : souvent `{ detail: "..." }`.
@@ -37,6 +39,10 @@ export function formatApiError(error) {
   const res = error && typeof error === 'object' && 'response' in error ? error.response : null
   const data = res && typeof res === 'object' && 'data' in res ? res.data : null
   const status = res && typeof res === 'object' && 'status' in res ? res.status : null
+
+  // Page d’erreur du serveur web (nginx, Apache) : son HTML n’est pas affichable tel quel
+  if (status === 504) return cmT('error_gateway_timeout')
+  if (typeof data === 'string' && /^\s*<(!doctype|html)/i.test(data)) return `HTTP ${status ?? '?'}`
 
   if (data != null) {
     if (typeof data === 'string') return data.trim() || `HTTP ${status ?? '?'}`

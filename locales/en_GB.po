@@ -359,6 +359,9 @@ msgstr "Table"
 msgid "Temporal heatmap: month %s/12 (%s)…"
 msgstr "Temporal heatmap: month %s/12 (%s)…"
 
+msgid "The server took too long to respond (HTTP 504)."
+msgstr "The server took too long to respond (HTTP 504)."
+
 msgid "Ticket volume per branch (category + sub-trees) over the last 12 rolling months (window up to today). Use ▶ / ▼ to show subcategories under each business root. The date used is the ticket opening date (GLPI field detected: date or date_creation)."
 msgstr "Ticket volume per branch (category + sub-trees) over the last 12 rolling months (window up to today). Use ▶ / ▼ to show subcategories under each business root. The date used is the ticket opening date (GLPI field detected: date or date_creation)."
 
