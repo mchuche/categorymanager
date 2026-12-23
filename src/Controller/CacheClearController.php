@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class CacheClearController extends AbstractController
 {
     #[Route('/cache/clear', name: 'cache_clear', methods: ['POST'])]
-    #[SecurityStrategy(Firewall::STRATEGY_AUTHENTICATED)]
+    #[SecurityStrategy(Firewall::STRATEGY_CENTRAL_ACCESS)]
     public function __invoke(Request $request): JsonResponse
     {
         VisualizerMenu::checkVisualizerAccess();

@@ -7,7 +7,8 @@
  * visualiseur + route Symfony /native).
  *
  * Installation :
- * - Création d’une ligne par profil si absente ; **lecture accordée par défaut**
+ * - Création d’une ligne par profil si absente ; **lecture accordée par défaut** aux
+ *   profils de l’interface centrale, aucun droit pour l’interface simplifiée (Self-Service)
  *   (l’admin retire l’accès via Configuration > Profils > CategoryManager).
  * - Mise à jour depuis &lt; 0.1.2 : pour les lignes déjà présentes à 0 avec
  *   lecture ticket, passage à READ (corrige le menu invisible après 0.1.1).
@@ -39,7 +40,7 @@ function plugin_categorymanager_get_db_version(): string
 }
 
 /**
- * Crée la ligne glpi_profilerights manquante pour chaque profil (lecture par défaut).
+ * Crée la ligne glpi_profilerights manquante pour chaque profil (lecture par défaut, interface centrale).
  *
  * Idempotent pour les insertions : si la ligne existe déjà, on ne la modifie pas ici.
  *
@@ -55,7 +56,7 @@ function plugin_categorymanager_install(): bool
     // Vide le cache des noms de droits possibles (liste dérivée de glpi_profilerights)
     ProfileRight::cleanAllPossibleRights();
 
-    foreach ($DB->request(['SELECT' => ['id'], 'FROM' => Profile::getTable()]) as $row) {
+    foreach ($DB->request(['SELECT' => ['id', 'interface'], 'FROM' => Profile::getTable()]) as $row) {
         $profiles_id = (int) $row['id'];
 
         // Déjà présent : on ne change pas les droits dans cette boucle (évite d’écraser le choix admin)
@@ -66,8 +67,8 @@ function plugin_categorymanager_install(): bool
             continue;
         }
 
-        // Lecture par défaut : le menu réapparaît ; retirer l’accès se fait dans l’onglet Profil
-        $initialRights = READ;
+        // Le visualiseur n’existe que dans l’interface centrale ; l’accès se retire dans l’onglet Profil
+        $initialRights = $row['interface'] === 'central' ? READ : 0;
 
         $DB->insert(ProfileRight::getTable(), [
             'profiles_id' => $profiles_id,
@@ -78,7 +79,11 @@ function plugin_categorymanager_install(): bool
 
     // Correctif 0.1.2 : profils déjà migrés en 0.1.1 avec droit plugin à 0 mais lecture ticket
     if (version_compare($dbVersionBefore, '0.1.2', '<')) {
-        foreach ($DB->request(['SELECT' => ['id'], 'FROM' => Profile::getTable()]) as $row) {
+        foreach ($DB->request([
+            'SELECT' => ['id'],
+            'FROM'   => Profile::getTable(),
+            'WHERE'  => ['interface' => 'central'],
+        ]) as $row) {
             $profiles_id = (int) $row['id'];
             $rights       = ProfileRight::getProfileRights($profiles_id, ['plugin_categorymanager', 'ticket']);
             $pluginVal    = (int) ($rights['plugin_categorymanager'] ?? 0);

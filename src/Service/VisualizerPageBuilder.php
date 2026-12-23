@@ -6,6 +6,7 @@ namespace GlpiPlugin\Categorymanager\Service;
 
 use GlpiPlugin\Categorymanager\I18n\JsCatalog;
 use GlpiPlugin\Categorymanager\Itemtype\VisualizerMenu;
+use Html;
 use Plugin;
 use Session;
 
@@ -43,7 +44,12 @@ final class VisualizerPageBuilder
             }
             if (preg_match_all('/<script[^>]+src="([^"]+)"[^>]*>\\s*<\\/script>/i', $indexContent, $mJs)) {
                 foreach ($mJs[1] as $src) {
-                    $vueScripts[] = self::assetUrl($pluginWeb, $src);
+                    // Html::script() ajoute root_doc, la version (cache navigateur) et le nonce CSP
+                    $vueScripts[] = Html::script(
+                        self::assetUrl('/plugins/categorymanager', $src),
+                        ['type' => 'module', 'version' => PLUGIN_CATEGORYMANAGER_VERSION],
+                        false
+                    );
                 }
             }
         }
@@ -66,12 +72,11 @@ final class VisualizerPageBuilder
         );
 
         // Globales JS : 4 affectations concaténées (API native, web plugin, locale, catalogue i18n).
-        $globalsScript = sprintf(
-            '<script>%s%s%s%s</script>',
-            'window.__CM_NATIVE_API__=' . json_encode($nativeApi, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
-            'window.__CM_PLUGIN_WEB__=' . json_encode($pluginWeb, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
-            'window.__CM_LOCALE__=' . json_encode($locale, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
-            'window.__CM_I18N__=' . ($jsI18nJson !== false ? $jsI18nJson : '{}') . ';'
+        $globalsScript = Html::scriptBlock(
+            'window.__CM_NATIVE_API__=' . json_encode($nativeApi, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';'
+            . 'window.__CM_PLUGIN_WEB__=' . json_encode($pluginWeb, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';'
+            . 'window.__CM_LOCALE__=' . json_encode($locale, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';'
+            . 'window.__CM_I18N__=' . ($jsI18nJson !== false ? $jsI18nJson : '{}') . ';'
         );
 
         return [

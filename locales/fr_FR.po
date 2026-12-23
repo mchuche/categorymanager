@@ -323,8 +323,8 @@ msgstr "Secteurs selon la hiérarchie uniquement (angles liés aux feuilles), sa
 msgid "Sectors proportional to ticket count per branch (total including subcategories)."
 msgstr "Secteurs proportionnels au nombre de tickets par branche (total incluant les sous-catégories)."
 
-msgid "Server error: %s"
-msgstr "Erreur serveur : %s"
+msgid "Server error — see the GLPI logs (php-errors) for details."
+msgstr "Erreur serveur — consultez les journaux GLPI (php-errors) pour le détail."
 
 msgid "Session expired — log in to GLPI again and reload the visualizer."
 msgstr "Session expirée — reconnectez-vous à GLPI puis rechargez le visualiseur."

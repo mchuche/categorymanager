@@ -59,6 +59,8 @@ function plugin_version_categorymanager(): array
         'author'       => 'CategoryManager',
         'license'      => 'GPLv3+',
         'homepage'     => 'https://github.com/mchuche/categorymanager',
+        // Tous les <script> passent par Html::script() / Html::scriptBlock(), qui posent le nonce (GLPI >= 12.0.4)
+        'csp_compliant' => true,
         'requirements' => [
             'glpi' => [
                 'min' => '12.0.0',

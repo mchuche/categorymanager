@@ -25,7 +25,7 @@ use Toolbox;
 final class NativeApiController extends AbstractController
 {
     #[Route('/native', name: 'native_api', methods: ['GET', 'POST'])]
-    #[SecurityStrategy(Firewall::STRATEGY_AUTHENTICATED)]
+    #[SecurityStrategy(Firewall::STRATEGY_CENTRAL_ACCESS)]
     public function __invoke(Request $request): Response
     {
         @set_time_limit(300);
@@ -67,9 +67,10 @@ final class NativeApiController extends AbstractController
             } catch (\Throwable $ignored) {
             }
 
+            // Le détail reste dans le journal : il peut contenir du SQL ou des chemins serveur
             return $this->jsonError(
                 500,
-                sprintf(__('Server error: %s', 'categorymanager'), $e->getMessage())
+                __('Server error — see the GLPI logs (php-errors) for details.', 'categorymanager')
             );
         }
     }

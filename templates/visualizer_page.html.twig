@@ -36,8 +36,8 @@
         <div id="app" class="container-fluid cm-vue-root" style="min-height:50vh" role="main"></div>
 
         {# Modules ES du build #}
-        {% for src in vue_scripts %}
-            <script type="module" src="{{ src }}"></script>
+        {% for script in vue_scripts %}
+            {{ script|raw }}
         {% endfor %}
     {% else %}
         <div class="alert alert-info important">

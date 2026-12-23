@@ -55,7 +55,9 @@ EXTRA_FR: dict[str, str] = {
         "Échec de l’encodage JSON (group_counts_range) : %s"
     ),
     "Unknown action.": "Action inconnue.",
-    "Server error: %s": "Erreur serveur : %s",
+    "Server error — see the GLPI logs (php-errors) for details.": (
+        "Erreur serveur — consultez les journaux GLPI (php-errors) pour le détail."
+    ),
 }
 
 # Pluriel _n (visualizer.class.php)
