@@ -3,6 +3,7 @@
    <name>CategoryManager</name>
    <key>categorymanager</key>
    <state>stable</state>
+   <logo>https://raw.githubusercontent.com/mchuche/categorymanager/main/categorymanager.png</logo>
    <description>
       <short>
          <en>ITIL category visualizer for GLPI (Sunburst, table, tree, heatmaps).</en>
@@ -22,8 +23,21 @@
    </authors>
    <versions>
       <version>
+         <num>0.3.0</num>
+         <compatibility>~12.0.0</compatibility>
+      </version>
+      <version>
          <num>0.2.0</num>
          <compatibility>~11.0.0</compatibility>
       </version>
    </versions>
+   <langs>
+      <lang>en_GB</lang>
+      <lang>fr_FR</lang>
+   </langs>
+   <license>GPLv3+</license>
+   <screenshots>
+      <screenshot>https://raw.githubusercontent.com/mchuche/categorymanager/main/docs/images/sunburst-structure.png</screenshot>
+      <screenshot>https://raw.githubusercontent.com/mchuche/categorymanager/main/docs/images/sunburst-tickets.png</screenshot>
+   </screenshots>
 </root>

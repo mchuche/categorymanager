@@ -9,7 +9,7 @@ Application **Vue.js 3** pour visualiser de manière interactive les catégories
 | **But** | Coder l’interface sans forcément passer par une page GLPI à chaque requête | Utilisateurs finaux dans GLPI après build des assets |
 | **Données** | Backend **FastAPI** qui appelle `apirest.php` avec jetons **côté serveur Python** | Fichier PHP **route `/plugins/categorymanager/native`** : **session GLPI**, droits et entités comme un écran natif |
 | **Jetons REST (App / User)** | Configurés dans `server/.env`, jamais dans le navigateur | **Aucun** côté client ; pas besoin d’activer la consommation REST pour les utilisateurs du visualiseur |
-| **Prérequis serveur app** | Node.js + Python + instance GLPI avec API REST pour le proxy | **Seulement** GLPI 11+ et le plugin ; **pas** de processus Python ni d’API REST obligatoire pour ce chemin |
+| **Prérequis serveur app** | Node.js + Python + instance GLPI avec API REST pour le proxy | **Seulement** GLPI 12 et le plugin ; **pas** de processus Python ni d’API REST obligatoire pour ce chemin |
 | **Commandes typiques** | `npm run server` + `npm run dev` | `npm run build` puis activer le plugin dans GLPI |
 
 Les sections ci-dessous détaillent **Mode A** puis **Mode B** dans cet ordre logique (dév → livraison).
@@ -32,7 +32,7 @@ Quel que soit le mode, l’interface offre notamment :
 
 ## Prérequis — développement local (Mode A)
 
-- **Node.js** **16.14+** (build Vite 4) ou **18+** recommandé, et `npm`
+- **Node.js** **20.19+** ou **22.12+** (build Vite 8), et `npm`
 - **Python 3.10+** avec `pip` (backend FastAPI)
 - Une instance GLPI avec l’**API REST bas niveau** (`apirest.php`) activée pour les tests du proxy
 - **App-Token** et **User-Token** renseignés dans `server/.env` (secrets **uniquement** côté machine de dev, jamais committés)
@@ -121,7 +121,7 @@ Ouvrir l’application fournie par Vite : pas d’écran de connexion dans le na
 1. À la racine du projet Vue : **`npm run build`**.
 2. **Vite** écrit directement dans le répertoire **`public/` du plugin GLPI**, à côté du PHP :  
    `…/plugins/categorymanager/public/`  
-   (voir `vite.config.js` : `outDir` pointe vers ce dossier, `base: '/plugins/categorymanager/public/'`).
+   (voir `vite.config.js` : `outDir` pointe vers ce dossier, `base: './'`).
 3. Dans GLPI : activer / mettre à jour le plugin **CategoryManager**. L’entrée de menu est sous **Outils → Visualiseur catégories** (libellé selon version GLPI).
 
 **Résumé :** une fois le build déployé avec le plugin, les utilisateurs n’utilisent **pas** FastAPI ni les jetons REST dans le navigateur ; le script route `/plugins/categorymanager/visualizer` injecte `window.__CM_NATIVE_API__` et le JS appelle `/plugins/categorymanager/native`.
@@ -136,7 +136,7 @@ Si vous hébergez l’application **en dehors** de GLPI tout en gardant le proxy
 
 **Données :** tout transite par **route `/plugins/categorymanager/native`** — session GLPI, **aucun** jeton App/User ni appel à `apirest.php` depuis le navigateur.
 
-**Accès par profil :** **Configuration → Profils** → [profil] → onglet **CategoryManager** → case **Lecture** (`plugin_categorymanager`). Depuis la version **0.1.2**, la lecture est **accordée par défaut** aux nouvelles entrées de droits ; vous pouvez la retirer pour masquer le menu. Après mise à jour du plugin depuis la **0.1.1**, exécutez **Mettre à jour** dans la liste des plugins pour réaligner les droits. Si la ligne de droit du plugin n’existe pas encore en session, le code peut retomber sur la lecture **ticket** (comportement historique).
+**Accès par profil :** **Configuration → Profils** → [profil] → onglet **CategoryManager** → case **Lecture** (`plugin_categorymanager`). À l’installation, la lecture est **accordée par défaut** aux profils de l’interface centrale ; retirez-la pour masquer le menu et bloquer l’API. L’interface simplifiée (*Self-Service*) n’a jamais accès au visualiseur.
 
 ---
 
@@ -160,7 +160,7 @@ plugins/categorymanager/
     src/services/      # glpiApi.js : détection native (__CM_NATIVE_API__) vs /api/glpi/…
   /plugins/categorymanager/native      # API JSON Mode B (session GLPI)
   public/              # Sortie du `npm run build` (Vite → outDir)
-  front/visualizer.php # Header/footer GLPI + Twig + globales JS + bundle Vue
+  src/Controller/      # Routes GLPI : page, API JSON
   docs/                # PRD, stack, références API (hors code applicatif)
 ```
 

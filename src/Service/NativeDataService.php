@@ -1,309 +1,305 @@
 <?php
 
+/**
+ * -------------------------------------------------------------------------
+ * CategoryManager plugin for GLPI
+ * -------------------------------------------------------------------------
+ *
+ * LICENSE
+ *
+ * This file is part of CategoryManager.
+ *
+ * CategoryManager is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * CategoryManager is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with CategoryManager. If not, see <https://www.gnu.org/licenses/>.
+ * -------------------------------------------------------------------------
+ * @copyright Copyright (C) 2026 mchuche
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * @link      https://github.com/mchuche/categorymanager
+ * -------------------------------------------------------------------------
+ */
+
 declare(strict_types=1);
 
 namespace GlpiPlugin\Categorymanager\Service;
 
 use CommonITILActor;
+use CommonITILObject;
+use DBmysql;
 use Group;
 use Group_Ticket;
 use ITILCategory;
-
+use Ticket;
 
 /**
- * -------------------------------------------------------------------------
- * Données CategoryManager — accès natif GLPI (sans apirest.php ni jetons)
- * -------------------------------------------------------------------------
- * Toutes les requêtes s’exécutent dans la session web courante : entités,
- * profils et droits sont ceux de l’utilisateur connecté (comme un écran
- * GLPI classique). Le front Vue consomme le JSON produit par route Symfony /native.
+ * Données du visualiseur, lues dans la session web courante : elles sont limitées aux entités
+ * actives de l'utilisateur connecté.
  *
- * Comptages tickets : agrégations SQL directes (GROUP BY), et non plus le
- * moteur SearchEngine par catégorie — évite les timeouts / mémoire quand il
- * y a des centaines de catégories (chaque appel SearchEngine est lourd).
- * -------------------------------------------------------------------------
- */
-
-
-/**
- * Chargement et agrégations pour le visualiseur (catégories, tickets, groupes).
+ * Les comptages sont des agrégations SQL directes (GROUP BY) et non des appels au moteur de
+ * recherche par catégorie, trop lourds quand il y a des centaines de catégories. Chaque comptage
+ * parcourt les tickets une seule fois pour tous les ids : une requête par lot d'ids (IN) relirait
+ * la table à chaque lot, jusqu'au 504 du serveur web sur de gros volumes.
  */
 final class NativeDataService
 {
     /**
-     * Taille max des listes d’ids dans une seule clause `IN (...)` pour les agrégations tickets.
-     * Au-delà, MySQL peut être très lent sur grosses tables et le proxy nginx renvoie 504.
-     */
-    private const TICKET_COUNT_IN_CHUNK = 80;
-
-    /**
-     * Restriction SQL de base sur `glpi_tickets` : non supprimé + entités visibles (session active).
+     * Catégories ITIL visibles, au format attendu par l'interface Vue.
      *
-     * @return array<string, mixed>
-     */
-    private static function ticketSqlBaseWhere(): array
-    {
-        return [
-            'glpi_tickets.is_deleted' => 0,
-        ] + getEntitiesRestrictCriteria('glpi_tickets');
-    }
-
-    /**
-     * Liste des catégories ITIL visibles pour l’utilisateur (entités, profil).
-     *
-     * @return list<array<string, mixed>> format proche de l’API REST pour le front existant
+     * @return list<array{
+     *     id: int,
+     *     name: string,
+     *     completename: string,
+     *     itilcategories_id: int,
+     *     level: int,
+     *     entities_id: int,
+     *     comment: string
+     * }>
      */
     public static function getItilCategories(): array
     {
-        global $DB;
-
         $table = ITILCategory::getTable();
-        // « auto » : aligné sur la récursivité métier des catégories ITIL (sous-entités).
-        $iterator = $DB->request([
+
+        $categories = [];
+        foreach (self::fetch([
+            'SELECT' => ['id', 'name', 'completename', 'itilcategories_id', 'level', 'entities_id', 'comment'],
             'FROM'   => $table,
             'WHERE'  => getEntitiesRestrictCriteria($table, '', '', 'auto'),
-            'ORDER'  => [$table . '.completename ASC'],
+            'ORDER'  => ['completename ASC'],
             'LIMIT'  => 2000,
-        ]);
-
-        $out = [];
-        foreach ($iterator as $row) {
-            $id = (int) $row['id'];
-            $parent = (int) ($row['itilcategories_id'] ?? 0);
-            $out[] = [
-                'id'                => $id,
-                'name'              => (string) ($row['name'] ?? ''),
-                'completename'      => (string) ($row['completename'] ?? ''),
-                'itilcategories_id' => $parent > 0 ? $parent : 0,
-                'level'             => (int) ($row['level'] ?? 0),
-                'entities_id'       => (int) ($row['entities_id'] ?? 0),
-                'comment'           => (string) ($row['comment'] ?? ''),
+        ]) as $row) {
+            $categories[] = [
+                'id'                => self::toInt($row['id']),
+                'name'              => self::toString($row['name']),
+                'completename'      => self::toString($row['completename']),
+                'itilcategories_id' => self::toInt($row['itilcategories_id']),
+                'level'             => self::toInt($row['level']),
+                'entities_id'       => self::toInt($row['entities_id']),
+                'comment'           => self::toString($row['comment']),
             ];
         }
 
-        return $out;
+        return $categories;
     }
 
     /**
-     * Comptage de tickets par catégorie ITIL (catégorie exacte sur le ticket).
-     * Requêtes agrégées découpées par lots d’ids (`IN` limité) pour limiter le temps SQL et les 504 nginx.
-     *
-     * @param list<int> $ids
-     * @return array<int, int> id catégorie => nombre
-     */
-    public static function getTicketCountsByCategory(array $ids): array
-    {
-        global $DB;
-
-        $allIds = array_values(array_unique(array_map('intval', $ids)));
-        $counts = [];
-        foreach ($allIds as $id) {
-            $counts[$id] = 0;
-        }
-
-        $positiveIds = array_values(array_filter($allIds, static fn (int $v): bool => $v > 0));
-        if ($positiveIds === []) {
-            return $counts;
-        }
-
-        $chunk = self::TICKET_COUNT_IN_CHUNK;
-        $n = count($positiveIds);
-        for ($off = 0; $off < $n; $off += $chunk) {
-            $slice = array_slice($positiveIds, $off, $chunk);
-            $where = self::ticketSqlBaseWhere() + [
-                'glpi_tickets.itilcategories_id' => $slice,
-            ];
-
-            // Convention GLPI {@see DBmysqlIterator::handleFields} : clé de table => nom de champ.
-            $iterator = $DB->request([
-                'SELECT' => [
-                    'glpi_tickets'     => 'itilcategories_id',
-                    'COUNT DISTINCT'   => ['glpi_tickets.id AS nb'],
-                ],
-                'FROM'     => 'glpi_tickets',
-                'WHERE'    => $where,
-                'GROUPBY'  => 'glpi_tickets.itilcategories_id',
-            ]);
-
-            foreach ($iterator as $row) {
-                $cid = (int) ($row['itilcategories_id'] ?? 0);
-                if (array_key_exists($cid, $counts)) {
-                    $counts[$cid] = (int) ($row['nb'] ?? 0);
-                }
-            }
-        }
-
-        return $counts;
-    }
-
-    /**
-     * Comptages par catégorie avec filtre sur la date d’ouverture du ticket [start, end[.
-     * Une requête agrégée pour toutes les catégories demandées.
-     *
-     * @param list<int> $ids
-     * @return array<int, int>
-     */
-    public static function getTicketCountsByCategoryInDateRange(array $ids, string $startStr, string $endStr): array
-    {
-        global $DB;
-
-        $allIds = array_values(array_unique(array_map('intval', $ids)));
-        $counts = [];
-        foreach ($allIds as $id) {
-            $counts[$id] = 0;
-        }
-
-        $positiveIds = array_values(array_filter($allIds, static fn (int $v): bool => $v > 0));
-        if ($positiveIds === [] || trim($startStr) === '' || trim($endStr) === '') {
-            return $counts;
-        }
-
-        $chunk = self::TICKET_COUNT_IN_CHUNK;
-        $n = count($positiveIds);
-        for ($off = 0; $off < $n; $off += $chunk) {
-            $slice = array_slice($positiveIds, $off, $chunk);
-            $where = self::ticketSqlBaseWhere() + [
-                'glpi_tickets.itilcategories_id' => $slice,
-            ];
-            $where[] = [
-                'AND' => [
-                    ['glpi_tickets.date' => ['>=', $startStr]],
-                    ['glpi_tickets.date' => ['<', $endStr]],
-                ],
-            ];
-
-            $iterator = $DB->request([
-                'SELECT' => [
-                    'glpi_tickets'     => 'itilcategories_id',
-                    'COUNT DISTINCT'   => ['glpi_tickets.id AS nb'],
-                ],
-                'FROM'     => 'glpi_tickets',
-                'WHERE'    => $where,
-                'GROUPBY'  => 'glpi_tickets.itilcategories_id',
-            ]);
-
-            foreach ($iterator as $row) {
-                $cid = (int) ($row['itilcategories_id'] ?? 0);
-                if (array_key_exists($cid, $counts)) {
-                    $counts[$cid] = (int) ($row['nb'] ?? 0);
-                }
-            }
-        }
-
-        return $counts;
-    }
-
-    /**
-     * Tickets résolus (5) ou clos (6) : solvedate dans [start, end[, groupe assigné (liaison groupe/ticket).
-     * Une requête agrégée par groupe au lieu de 2 × SearchEngine × nombre de groupes.
-     *
-     * @param list<int> $groupIds
-     * @return array<int, int> id groupe => total (5 + 6)
-     */
-    public static function getTicketSolvedOrClosedCountsForGroupsInDateRange(
-        array $groupIds,
-        string $startStr,
-        string $endStr
-    ): array {
-        global $DB;
-
-        $allGids = array_values(array_unique(array_map('intval', $groupIds)));
-        $counts = [];
-        foreach ($allGids as $gid) {
-            $counts[$gid] = 0;
-        }
-
-        $positiveGids = array_values(array_filter($allGids, static fn (int $v): bool => $v > 0));
-        if ($positiveGids === [] || trim($startStr) === '' || trim($endStr) === '') {
-            return $counts;
-        }
-
-        $gt = Group_Ticket::getTable();
-
-        $chunk = self::TICKET_COUNT_IN_CHUNK;
-        $n = count($positiveGids);
-        for ($off = 0; $off < $n; $off += $chunk) {
-            $slice = array_slice($positiveGids, $off, $chunk);
-            $where = [
-                $gt . '.type'   => (int) CommonITILActor::ASSIGN,
-                $gt . '.groups_id' => $slice,
-                'glpi_tickets.is_deleted' => 0,
-                'glpi_tickets.status'     => [5, 6],
-            ];
-            $where = $where + getEntitiesRestrictCriteria('glpi_tickets');
-            $where[] = [
-                'AND' => [
-                    ['glpi_tickets.solvedate' => ['>=', $startStr]],
-                    ['glpi_tickets.solvedate' => ['<', $endStr]],
-                ],
-            ];
-
-            $iterator = $DB->request([
-                'SELECT' => [
-                    $gt              => 'groups_id',
-                    'COUNT DISTINCT' => ['glpi_tickets.id AS nb'],
-                ],
-                'FROM'       => $gt,
-                'INNER JOIN' => [
-                    'glpi_tickets' => [
-                        'ON' => [
-                            $gt            => 'tickets_id',
-                            'glpi_tickets' => 'id',
-                        ],
-                    ],
-                ],
-                'WHERE'   => $where,
-                'GROUPBY' => [$gt . '.groups_id'],
-            ]);
-
-            foreach ($iterator as $row) {
-                $gid = (int) ($row['groups_id'] ?? 0);
-                if (array_key_exists($gid, $counts)) {
-                    $counts[$gid] = (int) ($row['nb'] ?? 0);
-                }
-            }
-        }
-
-        return $counts;
-    }
-
-    /**
-     * Groupes assignables (techniciens) visibles pour l’utilisateur.
+     * Groupes assignables aux tickets, visibles pour l'utilisateur.
      *
      * @return list<array{id: int, name: string}>
      */
     public static function getAssignableGroups(): array
     {
-        global $DB;
+        $table = Group::getTable();
 
-        $gtable = Group::getTable();
-        $where = array_merge(
-            [
-                'is_assign' => 1,
-            ],
-            getEntitiesRestrictCriteria($gtable, '', '', 'auto')
-        );
-
-        $iterator = $DB->request([
-            'FROM'   => $gtable,
-            'WHERE'  => $where,
-            'ORDER'  => [$gtable . '.completename ASC'],
+        $groups = [];
+        foreach (self::fetch([
+            'SELECT' => ['id', 'completename'],
+            'FROM'   => $table,
+            'WHERE'  => array_merge(['is_assign' => 1], getEntitiesRestrictCriteria($table, '', '', 'auto')),
+            'ORDER'  => ['completename ASC'],
             'LIMIT'  => 8000,
-        ]);
+        ]) as $row) {
+            $id = self::toInt($row['id']);
+            $name = trim(self::toString($row['completename']));
 
-        $out = [];
-        foreach ($iterator as $row) {
-            $id = (int) $row['id'];
-            if ($id <= 0) {
-                continue;
-            }
-            $name = trim((string) ($row['completename'] ?? $row['name'] ?? ''));
-            if ($name === '') {
-                $name = 'Groupe ' . $id;
-            }
-            $out[] = ['id' => $id, 'name' => $name];
+            $groups[] = [
+                'id'   => $id,
+                'name' => $name !== '' ? $name : sprintf('%s %d', Group::getTypeName(1), $id),
+            ];
         }
 
-        return $out;
+        return $groups;
+    }
+
+    /**
+     * Nombre de tickets par catégorie (catégorie exacte du ticket, sans les sous-catégories).
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, int> id de catégorie => nombre
+     */
+    public static function getTicketCountsByCategory(array $ids): array
+    {
+        // En « voir tout », l'index de itilcategories_id suffit à compter tous les tickets, sans lire
+        // la table. Les tickets supprimés, en principe peu nombreux, sont déduits à part.
+        if (($_SESSION['glpishowallentities'] ?? false) && $ids !== []) {
+            $field = Ticket::getTable() . '.itilcategories_id';
+            $all = self::countByGroup($ids, $field, ['FROM' => Ticket::getTable()]);
+            $deleted = self::countByGroup(
+                $ids,
+                $field,
+                ['FROM' => Ticket::getTable(), 'WHERE' => [Ticket::getTable() . '.is_deleted' => 1]],
+            );
+            foreach ($all as $id => $nb) {
+                $all[$id] = max(0, $nb - $deleted[$id]);
+            }
+
+            return $all;
+        }
+
+        return self::countTicketsByCategory($ids, []);
+    }
+
+    /**
+     * Idem, pour les tickets ouverts dans l'intervalle [start, end[.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, int> id de catégorie => nombre
+     */
+    public static function getTicketCountsByCategoryInDateRange(array $ids, string $start, string $end): array
+    {
+        return self::countTicketsByCategory($ids, self::dateRangeCriteria('date', $start, $end));
+    }
+
+    /**
+     * Nombre de tickets résolus ou clos par groupe assigné, avec une date de résolution dans [start, end[.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, int> id de groupe => nombre
+     */
+    public static function getTicketSolvedOrClosedCountsForGroupsInDateRange(
+        array $ids,
+        string $start,
+        string $end,
+    ): array {
+        $tickets = Ticket::getTable();
+        $links = Group_Ticket::getTable();
+
+        return self::countVisibleTickets(
+            $ids,
+            $links . '.groups_id',
+            [
+                'FROM'       => $links,
+                'INNER JOIN' => [
+                    $tickets => [
+                        'ON' => [
+                            $links   => 'tickets_id',
+                            $tickets => 'id',
+                        ],
+                    ],
+                ],
+                'WHERE'      => array_merge(
+                    [
+                        $links . '.type'     => CommonITILActor::ASSIGN,
+                        $tickets . '.status' => [CommonITILObject::SOLVED, CommonITILObject::CLOSED],
+                    ],
+                    self::dateRangeCriteria('solvedate', $start, $end),
+                ),
+            ],
+        );
+    }
+
+    /**
+     * @param list<int> $ids
+     * @param array<mixed> $where critères supplémentaires
+     *
+     * @return array<int, int>
+     */
+    private static function countTicketsByCategory(array $ids, array $where): array
+    {
+        $tickets = Ticket::getTable();
+
+        return self::countVisibleTickets(
+            $ids,
+            $tickets . '.itilcategories_id',
+            ['FROM' => $tickets, 'WHERE' => $where],
+        );
+    }
+
+    /**
+     * Compte les tickets non supprimés des entités actives, regroupés par $field.
+     *
+     * @param list<int> $ids
+     * @param array{FROM: string, WHERE: array<mixed>, ...} $criteria
+     *
+     * @return array<int, int> chaque id demandé => nombre (0 si aucun ticket)
+     */
+    private static function countVisibleTickets(array $ids, string $field, array $criteria): array
+    {
+        $tickets = Ticket::getTable();
+        // array_merge et non « + » : les critères à clé numérique s'écraseraient entre eux
+        $criteria['WHERE'] = array_merge(
+            $criteria['WHERE'],
+            [$tickets . '.is_deleted' => 0],
+            getEntitiesRestrictCriteria($tickets),
+        );
+
+        return self::countByGroup($ids, $field, $criteria);
+    }
+
+    /**
+     * @param list<int> $ids
+     * @param array<string, mixed> $criteria
+     *
+     * @return array<int, int> chaque id demandé => nombre de lignes (0 si aucune)
+     */
+    private static function countByGroup(array $ids, string $field, array $criteria): array
+    {
+        $counts = array_fill_keys($ids, 0);
+        if ($ids === []) {
+            return $counts;
+        }
+
+        $criteria['SELECT'] = [$field . ' AS group_id', 'COUNT' => '* AS nb'];
+        $criteria['GROUPBY'] = [$field];
+
+        foreach (self::fetch($criteria) as $row) {
+            $id = self::toInt($row['group_id']);
+            if (isset($counts[$id])) {
+                $counts[$id] = self::toInt($row['nb']);
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function dateRangeCriteria(string $field, string $start, string $end): array
+    {
+        $column = Ticket::getTable() . '.' . $field;
+
+        return [
+            [$column => ['>=', $start]],
+            [$column => ['<', $end]],
+        ];
+    }
+
+    /**
+     * @param array<mixed> $criteria
+     *
+     * @return iterable<array<mixed>>
+     */
+    private static function fetch(array $criteria): iterable
+    {
+        /** @var DBmysql $DB */
+        global $DB;
+
+        foreach ($DB->request($criteria) as $row) {
+            if (is_array($row)) {
+                yield $row;
+            }
+        }
+    }
+
+    private static function toInt(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
+    }
+
+    private static function toString(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
     }
 }

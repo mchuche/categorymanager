@@ -34,34 +34,23 @@ EXTRA_FR: dict[str, str] = {
     "Access to the ITIL category visualizer": "Accès au visualiseur des catégories ITIL",
     "CategoryManager": "CategoryManager",
     "Access": "Accès",
-    "This plugin requires GLPI >= 11.0.": "Ce plugin nécessite GLPI ≥ 11.0.",
-    "CategoryManager access denied (profile or insufficient ticket read): %s": (
-        "Accès CategoryManager refusé (profil ou droits de lecture des tickets insuffisants) : %s"
+    "CategoryManager access denied: your profile lacks the read right.": (
+        "Accès à CategoryManager refusé : votre profil n’a pas le droit de lecture."
     ),
     "Session expired — log in to GLPI again and reload the visualizer.": (
         "Session expirée — reconnectez-vous à GLPI puis rechargez le visualiseur."
     ),
-    "JSON encoding failed (categories): %s": "Échec de l’encodage JSON (catégories) : %s",
-    "JSON encoding failed (groups): %s": "Échec de l’encodage JSON (groupes) : %s",
     "POST method expected.": "Méthode POST attendue.",
-    "Invalid or expired CSRF token — reload the visualizer page.": (
-        "Jeton CSRF invalide ou expiré — rechargez la page du visualiseur."
-    ),
-    'Invalid "ids" parameter.': 'Paramètre « ids » invalide.',
-    "JSON encoding failed (ticket_counts): %s": "Échec de l’encodage JSON (ticket_counts) : %s",
-    "Invalid ids / start / end parameters.": "Paramètres ids / start / end invalides.",
-    "JSON encoding failed (ticket_counts_range): %s": (
-        "Échec de l’encodage JSON (ticket_counts_range) : %s"
-    ),
-    "Invalid group_ids / start / end parameters.": "Paramètres group_ids / start / end invalides.",
-    "JSON encoding failed (group_counts_range): %s": (
-        "Échec de l’encodage JSON (group_counts_range) : %s"
-    ),
+    "Invalid JSON body.": "Corps JSON invalide.",
+    'Invalid "%s" parameter.': "Paramètre « %s » invalide.",
     "Unknown action.": "Action inconnue.",
-    "Server error: %s": "Erreur serveur : %s",
+    "The server took too long to respond (HTTP 504).": "Le serveur a mis trop de temps à répondre (HTTP 504).",
+    "Server error — see the GLPI logs (php-errors) for details.": (
+        "Erreur serveur — consultez les journaux GLPI (php-errors) pour le détail."
+    ),
 }
 
-# Pluriel _n (visualizer.class.php)
+# Pluriel _n (VisualizerMenu::getTypeName)
 PLURAL_FR = (
     "Category visualizer",
     "Category visualizers",

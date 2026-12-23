@@ -1,116 +1,88 @@
 <?php
+
 /**
  * -------------------------------------------------------------------------
- * CategoryManager — hooks d'installation / désinstallation (GLPI 11)
+ * CategoryManager plugin for GLPI
  * -------------------------------------------------------------------------
- * Droits profils : nom technique `plugin_categorymanager` (lecture = accès
- * visualiseur + route Symfony /native).
  *
- * Installation :
- * - Création d’une ligne par profil si absente ; **lecture accordée par défaut**
- *   (l’admin retire l’accès via Configuration > Profils > CategoryManager).
- * - Mise à jour depuis &lt; 0.1.2 : pour les lignes déjà présentes à 0 avec
- *   lecture ticket, passage à READ (corrige le menu invisible après 0.1.1).
+ * LICENSE
+ *
+ * This file is part of CategoryManager.
+ *
+ * CategoryManager is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * CategoryManager is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with CategoryManager. If not, see <https://www.gnu.org/licenses/>.
+ * -------------------------------------------------------------------------
+ * @copyright Copyright (C) 2026 mchuche
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * @link      https://github.com/mchuche/categorymanager
  * -------------------------------------------------------------------------
  */
 
-if (!defined('GLPI_ROOT')) {
-    die("Sorry. You can't access this file directly");
-}
+use GlpiPlugin\Categorymanager\Itemtype\VisualizerMenu;
 
 /**
- * Lit la version enregistrée du plugin avant mise à jour du fichier setup.
- */
-function plugin_categorymanager_get_db_version(): string
-{
-    global $DB;
-
-    $it = $DB->request([
-        'SELECT' => ['version'],
-        'FROM'   => Plugin::getTable(),
-        'WHERE'  => ['directory' => 'categorymanager'],
-        'LIMIT'  => 1,
-    ]);
-    foreach ($it as $row) {
-        return (string) ($row['version'] ?? '0');
-    }
-
-    return '0';
-}
-
-/**
- * Crée la ligne glpi_profilerights manquante pour chaque profil (lecture par défaut).
+ * Crée le droit du plugin pour chaque profil qui ne l'a pas encore.
  *
- * Idempotent pour les insertions : si la ligne existe déjà, on ne la modifie pas ici.
- *
- * @return bool true si succès
+ * Lecture par défaut pour les profils de l'interface centrale, aucun droit pour l'interface
+ * simplifiée (Self-Service) : le visualiseur n'y existe pas. Un droit déjà présent n'est jamais
+ * modifié, pour respecter le choix de l'administrateur lors d'une mise à jour.
  */
 function plugin_categorymanager_install(): bool
 {
+    /** @var DBmysql $DB */
     global $DB;
 
-    // Version stockée en base **avant** que GLPI n’aligne le numéro sur setup.php (fin du cycle install)
-    $dbVersionBefore = plugin_categorymanager_get_db_version();
+    $existing = [];
+    foreach ($DB->request([
+        'SELECT' => ['profiles_id'],
+        'FROM'   => ProfileRight::getTable(),
+        'WHERE'  => ['name' => VisualizerMenu::$rightname],
+    ]) as $row) {
+        if (is_array($row)) {
+            $existing[] = $row['profiles_id'];
+        }
+    }
 
-    // Vide le cache des noms de droits possibles (liste dérivée de glpi_profilerights)
-    ProfileRight::cleanAllPossibleRights();
-
-    foreach ($DB->request(['SELECT' => ['id'], 'FROM' => Profile::getTable()]) as $row) {
-        $profiles_id = (int) $row['id'];
-
-        // Déjà présent : on ne change pas les droits dans cette boucle (évite d’écraser le choix admin)
-        if (countElementsInTable(ProfileRight::getTable(), [
-            'profiles_id' => $profiles_id,
-            'name'        => 'plugin_categorymanager',
-        ]) > 0) {
+    foreach ($DB->request([
+        'SELECT' => ['id', 'interface'],
+        'FROM'   => Profile::getTable(),
+    ]) as $row) {
+        if (!is_array($row) || in_array($row['id'], $existing, false)) {
             continue;
         }
 
-        // Lecture par défaut : le menu réapparaît ; retirer l’accès se fait dans l’onglet Profil
-        $initialRights = READ;
-
         $DB->insert(ProfileRight::getTable(), [
-            'profiles_id' => $profiles_id,
-            'name'        => 'plugin_categorymanager',
-            'rights'      => $initialRights,
+            'profiles_id' => $row['id'],
+            'name'        => VisualizerMenu::$rightname,
+            'rights'      => $row['interface'] === 'central' ? READ : 0,
         ]);
     }
 
-    // Correctif 0.1.2 : profils déjà migrés en 0.1.1 avec droit plugin à 0 mais lecture ticket
-    if (version_compare($dbVersionBefore, '0.1.2', '<')) {
-        foreach ($DB->request(['SELECT' => ['id'], 'FROM' => Profile::getTable()]) as $row) {
-            $profiles_id = (int) $row['id'];
-            $rights       = ProfileRight::getProfileRights($profiles_id, ['plugin_categorymanager', 'ticket']);
-            $pluginVal    = (int) ($rights['plugin_categorymanager'] ?? 0);
-            $ticketVal    = (int) ($rights['ticket'] ?? 0);
-            if ($pluginVal === 0 && ($ticketVal & READ) === READ) {
-                $DB->update(
-                    ProfileRight::getTable(),
-                    ['rights' => READ],
-                    [
-                        'profiles_id' => $profiles_id,
-                        'name'        => 'plugin_categorymanager',
-                    ]
-                );
-            }
-        }
-    }
-
+    // Vide le cache des noms de droits possibles (liste dérivée de glpi_profilerights)
     ProfileRight::cleanAllPossibleRights();
 
     return true;
 }
 
 /**
- * Désinstallation : supprime les entrées du droit plugin (plus utilisé).
- *
- * @return bool true si succès
+ * Supprime le droit du plugin de tous les profils.
  */
 function plugin_categorymanager_uninstall(): bool
 {
-    if (!ProfileRight::deleteProfileRights(['plugin_categorymanager'])) {
+    if (!ProfileRight::deleteProfileRights([VisualizerMenu::$rightname])) {
         return false;
     }
+
     ProfileRight::cleanAllPossibleRights();
 
     return true;

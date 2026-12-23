@@ -1,96 +1,150 @@
 <?php
 
+/**
+ * -------------------------------------------------------------------------
+ * CategoryManager plugin for GLPI
+ * -------------------------------------------------------------------------
+ *
+ * LICENSE
+ *
+ * This file is part of CategoryManager.
+ *
+ * CategoryManager is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * CategoryManager is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with CategoryManager. If not, see <https://www.gnu.org/licenses/>.
+ * -------------------------------------------------------------------------
+ * @copyright Copyright (C) 2026 mchuche
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * @link      https://github.com/mchuche/categorymanager
+ * -------------------------------------------------------------------------
+ */
+
 declare(strict_types=1);
 
 namespace GlpiPlugin\Categorymanager\Service;
 
 use GlpiPlugin\Categorymanager\I18n\JsCatalog;
 use GlpiPlugin\Categorymanager\Itemtype\VisualizerMenu;
+use Html;
 use Plugin;
 use Session;
 
+use function Safe\file_get_contents;
+use function Safe\json_encode;
+use function Safe\preg_match_all;
+use function Safe\preg_replace;
+
 /**
- * Prépare les variables Twig et le script d'injection JS pour la page visualiseur.
- * Extrait de l'ancien front/visualizer.php (logique inchangée).
+ * Prépare les variables Twig de la page du visualiseur.
  */
 final class VisualizerPageBuilder
 {
+    private const string PLUGIN_PATH = '/plugins/categorymanager';
+
+    /**
+     * Sans JSON_HEX_TAG, une séquence « </script> » dans une traduction fermerait la balise trop tôt.
+     */
+    private const JSON_FLAGS = JSON_UNESCAPED_UNICODE
+        | JSON_UNESCAPED_SLASHES
+        | JSON_HEX_TAG
+        | JSON_HEX_AMP
+        | JSON_INVALID_UTF8_SUBSTITUTE;
+
     /**
      * @return array<string, mixed>
      */
     public static function build(): array
     {
-        $pluginRoot   = Plugin::getPhpDir('categorymanager');
-        $publicFsPath = $pluginRoot . '/public';
-        $indexPath    = $publicFsPath . '/index.html';
-        $pluginWeb    = Plugin::getWebDir('categorymanager');
-        // Route Symfony NativeApiController — remplace ajax/native.php
-        $nativeApi    = $pluginWeb . '/native';
-        $csrfToken    = Session::getNewCSRFToken();
-        $locale       = Session::getLanguage() ?? 'en_GB';
+        $assets = self::getBuildAssets();
 
-        $hasVueBuild = is_readable($indexPath);
+        return [
+            'title'          => VisualizerMenu::getTypeName(1),
+            'menu'           => ['tools', VisualizerMenu::class],
+            'icon'           => VisualizerMenu::getIcon(),
+            'has_vue_build'  => $assets['scripts'] !== [],
+            'globals_script' => self::getGlobalsScript(),
+            'vue_styles'     => array_map(
+                static fn(string $path): string => VisualizerMenu::getRootDoc() . self::PLUGIN_PATH . $path,
+                $assets['styles'],
+            ),
+            // Html::script() ajoute root_doc, la version (cache navigateur) et le nonce CSP
+            'vue_scripts'    => array_map(
+                static fn(string $path): string => Html::script(
+                    self::PLUGIN_PATH . $path,
+                    ['type' => 'module', 'version' => PLUGIN_CATEGORYMANAGER_VERSION],
+                    false,
+                ),
+                $assets['scripts'],
+            ),
+        ];
+    }
 
-        $vueStyles = [];
-        $vueScripts = [];
-        if ($hasVueBuild) {
-            $indexContent = (string) file_get_contents($indexPath);
-            if (preg_match_all('/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"[^>]*>/i', $indexContent, $mCss)) {
-                foreach ($mCss[1] as $href) {
-                    $vueStyles[] = $href;
-                }
-            }
-            if (preg_match_all('/<script[^>]+src="([^"]+)"[^>]*>\\s*<\\/script>/i', $indexContent, $mJs)) {
-                foreach ($mJs[1] as $src) {
-                    $vueScripts[] = $src;
-                }
+    /**
+     * Variables lues par l'interface Vue.
+     */
+    private static function getGlobalsScript(): string
+    {
+        $plugin_url = VisualizerMenu::getRootDoc() . self::PLUGIN_PATH;
+
+        $globals = [
+            '__CM_NATIVE_API__' => $plugin_url . '/native',
+            '__CM_PLUGIN_WEB__' => $plugin_url,
+            '__CM_LOCALE__'     => Session::getLanguage() ?? 'en_GB',
+            '__CM_I18N__'       => JsCatalog::getJsMessages(),
+        ];
+
+        $script = '';
+        foreach ($globals as $name => $value) {
+            $script .= sprintf('window.%s=%s;', $name, json_encode($value, self::JSON_FLAGS));
+        }
+
+        return Html::scriptBlock($script);
+    }
+
+    /**
+     * Fichiers générés par Vite, lus dans public/index.html (leur nom change à chaque build).
+     *
+     * @return array{styles: list<string>, scripts: list<string>} chemins « /lib/… »
+     */
+    private static function getBuildAssets(): array
+    {
+        $index = Plugin::getPhpDir('categorymanager') . '/public/index.html';
+        if (!is_readable($index)) {
+            return ['styles' => [], 'scripts' => []];
+        }
+
+        $html = file_get_contents($index);
+
+        return [
+            'styles'  => self::matchPaths('/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/i', $html),
+            'scripts' => self::matchPaths('/<script[^>]+src="([^"]+)"/i', $html),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function matchPaths(string $pattern, string $html): array
+    {
+        $matches = [];
+        preg_match_all($pattern, $html, $matches);
+
+        $paths = [];
+        foreach (is_array($matches[1] ?? null) ? $matches[1] : [] as $path) {
+            if (is_string($path)) {
+                $paths[] = '/' . preg_replace('#^\./#', '', $path);
             }
         }
 
-        /*
-         * Flags JSON pour injection dans une balise <script> :
-         * sans JSON_HEX_TAG, une séquence "</script>" dans une chaîne traduite fermerait
-         * la balise HTML trop tôt.
-         */
-        $cmJsonFlags = JSON_UNESCAPED_UNICODE
-            | JSON_HEX_TAG
-            | JSON_HEX_AMP
-            | JSON_HEX_APOS
-            | JSON_HEX_QUOT
-            | (defined('JSON_INVALID_UTF8_SUBSTITUTE') ? JSON_INVALID_UTF8_SUBSTITUTE : 0);
-
-        $jsI18nJson = json_encode(
-            JsCatalog::getJsMessages(),
-            $cmJsonFlags
-        );
-
-        // Globales JS : 5 affectations concaténées (API native, CSRF, web plugin, locale, catalogue i18n).
-        $globalsScript = sprintf(
-            '<script>%s%s%s%s%s</script>',
-            'window.__CM_NATIVE_API__=' . json_encode($nativeApi, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
-            'window.__CM_GLPI_CSRF_TOKEN__=' . json_encode($csrfToken, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
-            'window.__CM_PLUGIN_WEB__=' . json_encode($pluginWeb, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
-            'window.__CM_LOCALE__=' . json_encode($locale, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
-            'window.__CM_I18N__=' . ($jsI18nJson !== false ? $jsI18nJson : '{}') . ';'
-        );
-
-        return [
-            'card_title' => __('ITIL category visualization', 'categorymanager'),
-            'card_intro' => __(
-                'Explore the category hierarchy and ticket volumes. Data is filtered by your profile and GLPI entities.',
-                'categorymanager'
-            ),
-            'icon'       => VisualizerMenu::getIcon(),
-            'has_vue_build' => $hasVueBuild,
-            'globals_script' => $globalsScript,
-            'vue_styles' => $vueStyles,
-            'vue_scripts' => $vueScripts,
-            'alert_title' => __('Production files missing', 'categorymanager'),
-            'alert_body' => __(
-                'Build the interface from the plugin frontend folder, then reload this page.',
-                'categorymanager'
-            ),
-            'alert_command' => __('Run `npm run build` in plugins/categorymanager/frontend', 'categorymanager'),
-        ];
+        return $paths;
     }
 }
