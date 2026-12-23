@@ -7,15 +7,15 @@ import { resolve, dirname } from 'path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
-// Sortie du build : racine du plugin GLPI (public/ servi sous /plugins/categorymanager/public/)
+// Sortie du build : racine du plugin GLPI (public/ servi par GLPI sous /plugins/categorymanager/)
 // frontend/ est à la racine du plugin → un seul niveau au-dessus pour atteindre public/
 const pluginPublicDir = resolve(__dirname, '../public')
 
 export default defineConfig({
   plugins: [vue()],
 
-  // Préfixe des URLs des assets en production (doit correspondre à l’URL Apache/GLPI)
-  base: '/plugins/categorymanager/public/',
+  // Chemins relatifs : l’URL finale (racine GLPI comprise) est construite par VisualizerPageBuilder
+  base: './',
 
   build: {
     outDir: pluginPublicDir,

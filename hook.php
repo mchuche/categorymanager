@@ -1,7 +1,7 @@
 <?php
 /**
  * -------------------------------------------------------------------------
- * CategoryManager — hooks d'installation / désinstallation (GLPI 11)
+ * CategoryManager — hooks d'installation / désinstallation (GLPI 12)
  * -------------------------------------------------------------------------
  * Droits profils : nom technique `plugin_categorymanager` (lecture = accès
  * visualiseur + route Symfony /native).

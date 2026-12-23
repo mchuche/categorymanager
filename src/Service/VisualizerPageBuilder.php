@@ -20,13 +20,14 @@ final class VisualizerPageBuilder
      */
     public static function build(): array
     {
+        global $CFG_GLPI;
+
         $pluginRoot   = Plugin::getPhpDir('categorymanager');
         $publicFsPath = $pluginRoot . '/public';
         $indexPath    = $publicFsPath . '/index.html';
-        $pluginWeb    = Plugin::getWebDir('categorymanager');
+        $pluginWeb    = $CFG_GLPI['root_doc'] . '/plugins/categorymanager';
         // Route Symfony NativeApiController — remplace ajax/native.php
         $nativeApi    = $pluginWeb . '/native';
-        $csrfToken    = Session::getNewCSRFToken();
         $locale       = Session::getLanguage() ?? 'en_GB';
 
         $hasVueBuild = is_readable($indexPath);
@@ -37,12 +38,12 @@ final class VisualizerPageBuilder
             $indexContent = (string) file_get_contents($indexPath);
             if (preg_match_all('/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"[^>]*>/i', $indexContent, $mCss)) {
                 foreach ($mCss[1] as $href) {
-                    $vueStyles[] = $href;
+                    $vueStyles[] = self::assetUrl($pluginWeb, $href);
                 }
             }
             if (preg_match_all('/<script[^>]+src="([^"]+)"[^>]*>\\s*<\\/script>/i', $indexContent, $mJs)) {
                 foreach ($mJs[1] as $src) {
-                    $vueScripts[] = $src;
+                    $vueScripts[] = self::assetUrl($pluginWeb, $src);
                 }
             }
         }
@@ -64,11 +65,10 @@ final class VisualizerPageBuilder
             $cmJsonFlags
         );
 
-        // Globales JS : 5 affectations concaténées (API native, CSRF, web plugin, locale, catalogue i18n).
+        // Globales JS : 4 affectations concaténées (API native, web plugin, locale, catalogue i18n).
         $globalsScript = sprintf(
-            '<script>%s%s%s%s%s</script>',
+            '<script>%s%s%s%s</script>',
             'window.__CM_NATIVE_API__=' . json_encode($nativeApi, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
-            'window.__CM_GLPI_CSRF_TOKEN__=' . json_encode($csrfToken, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
             'window.__CM_PLUGIN_WEB__=' . json_encode($pluginWeb, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
             'window.__CM_LOCALE__=' . json_encode($locale, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ';',
             'window.__CM_I18N__=' . ($jsI18nJson !== false ? $jsI18nJson : '{}') . ';'
@@ -92,5 +92,14 @@ final class VisualizerPageBuilder
             ),
             'alert_command' => __('Run `npm run build` in plugins/categorymanager/frontend', 'categorymanager'),
         ];
+    }
+
+    /**
+     * URL publique d'un asset du build Vite (chemins relatifs « ./assets/… » dans index.html).
+     * GLPI sert le dossier public/ du plugin sans le préfixe « /public ».
+     */
+    private static function assetUrl(string $pluginWeb, string $path): string
+    {
+        return $pluginWeb . '/' . preg_replace('#^\./#', '', $path);
     }
 }

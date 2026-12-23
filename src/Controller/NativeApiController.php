@@ -11,7 +11,6 @@ use Glpi\Http\Firewall;
 use Glpi\Security\Attribute\SecurityStrategy;
 use GlpiPlugin\Categorymanager\Itemtype\VisualizerMenu;
 use GlpiPlugin\Categorymanager\Service\NativeDataService;
-use Session;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +19,7 @@ use Toolbox;
 
 /**
  * API JSON « native » CategoryManager (session GLPI, sans jetons REST).
+ * Protection CSRF : assurée par le noyau GLPI 12 (en-têtes Sec-Fetch-Site / Origin).
  * Remplace ajax/native.php — URL : /plugins/categorymanager/native?action=…
  */
 final class NativeApiController extends AbstractController
@@ -97,13 +97,6 @@ final class NativeApiController extends AbstractController
         }
 
         $input = json_decode($request->getContent(), true) ?: [];
-
-        if (!Session::validateCSRF($input, true)) {
-            return $this->jsonError(
-                403,
-                __('Invalid or expired CSRF token — reload the visualizer page.', 'categorymanager')
-            );
-        }
 
         if ($action === 'ticket_counts') {
             $ids = $input['ids'] ?? [];

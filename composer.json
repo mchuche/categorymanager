@@ -3,7 +3,7 @@
     "description": "GLPI plugin — ITIL category visualizer (Sunburst, heatmaps)",
     "license": "GPL-3.0-or-later",
     "require": {
-        "php": ">=8.2"
+        "php": ">=8.3"
     },
     "autoload": {
         "psr-4": {

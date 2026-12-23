@@ -46,7 +46,7 @@ Document de référence : technologies actuellement utilisées dans le dépôt, 
 
 | Élément | Détail |
 |--------|--------|
-| **Build statique intégré au plugin GLPI** | `frontend/vite.config.js` définit `build.outDir` vers `plugins/categorymanager/public/` et `base: '/plugins/categorymanager/public/'` — c’est la cible du **Mode B** (voir `frontend/README.md`, section déploiement plugin). |
+| **Build statique intégré au plugin GLPI** | `frontend/vite.config.js` définit `build.outDir` vers `plugins/categorymanager/public/` et `base: './'` — c’est la cible du **Mode B** (voir `frontend/README.md`, section déploiement plugin). |
 | **Build hors plugin** | Un déploiement « standalone » peut reprendre les mêmes fichiers statiques ; ce n’est pas le flux principal documenté pour GLPI. |
 
 ### Documentation produit / API

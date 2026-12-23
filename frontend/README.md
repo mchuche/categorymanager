@@ -9,7 +9,7 @@ Application **Vue.js 3** pour visualiser de manière interactive les catégories
 | **But** | Coder l’interface sans forcément passer par une page GLPI à chaque requête | Utilisateurs finaux dans GLPI après build des assets |
 | **Données** | Backend **FastAPI** qui appelle `apirest.php` avec jetons **côté serveur Python** | Fichier PHP **route `/plugins/categorymanager/native`** : **session GLPI**, droits et entités comme un écran natif |
 | **Jetons REST (App / User)** | Configurés dans `server/.env`, jamais dans le navigateur | **Aucun** côté client ; pas besoin d’activer la consommation REST pour les utilisateurs du visualiseur |
-| **Prérequis serveur app** | Node.js + Python + instance GLPI avec API REST pour le proxy | **Seulement** GLPI 11+ et le plugin ; **pas** de processus Python ni d’API REST obligatoire pour ce chemin |
+| **Prérequis serveur app** | Node.js + Python + instance GLPI avec API REST pour le proxy | **Seulement** GLPI 12 et le plugin ; **pas** de processus Python ni d’API REST obligatoire pour ce chemin |
 | **Commandes typiques** | `npm run server` + `npm run dev` | `npm run build` puis activer le plugin dans GLPI |
 
 Les sections ci-dessous détaillent **Mode A** puis **Mode B** dans cet ordre logique (dév → livraison).
@@ -121,7 +121,7 @@ Ouvrir l’application fournie par Vite : pas d’écran de connexion dans le na
 1. À la racine du projet Vue : **`npm run build`**.
 2. **Vite** écrit directement dans le répertoire **`public/` du plugin GLPI**, à côté du PHP :  
    `…/plugins/categorymanager/public/`  
-   (voir `vite.config.js` : `outDir` pointe vers ce dossier, `base: '/plugins/categorymanager/public/'`).
+   (voir `vite.config.js` : `outDir` pointe vers ce dossier, `base: './'`).
 3. Dans GLPI : activer / mettre à jour le plugin **CategoryManager**. L’entrée de menu est sous **Outils → Visualiseur catégories** (libellé selon version GLPI).
 
 **Résumé :** une fois le build déployé avec le plugin, les utilisateurs n’utilisent **pas** FastAPI ni les jetons REST dans le navigateur ; le script route `/plugins/categorymanager/visualizer` injecte `window.__CM_NATIVE_API__` et le JS appelle `/plugins/categorymanager/native`.

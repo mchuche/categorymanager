@@ -4,8 +4,8 @@ Visualiseur des **catégories ITIL** (Sunburst, métriques, comptages tickets) d
 
 ## Prérequis
 
-- **GLPI** 11.x (bornes min/max : [`plugin_version_categorymanager()`](setup.php) dans `setup.php`).
-- **PHP** ≥ 8.2 (idem `requirements` dans `setup.php`).
+- **GLPI** 12.0.x — pour GLPI 11, utiliser la version 0.2.0 du plugin (bornes min/max : [`plugin_version_categorymanager()`](setup.php) dans `setup.php`).
+- **PHP** ≥ 8.3 (idem `requirements` dans `setup.php`).
 - **Composer** : `composer install` dans `plugins/categorymanager/` (génère `vendor/autoload.php`).
 
 ## Installation côté GLPI
@@ -87,8 +87,8 @@ Le build Vite écrit directement dans `plugins/categorymanager/public/` (voir [`
 categorymanager/
 ├── setup.php, hook.php      # Point d'entrée GLPI, installation / droits
 ├── composer.json, vendor/   # Autoload PSR-4 (GlpiPlugin\Categorymanager\)
-├── categorymanager.xml      # Métadonnées catalogue plugins GLPI 11
-├── src/                     # Architecture GLPI 11 (contrôleurs Symfony, services)
+├── categorymanager.xml      # Métadonnées catalogue plugins GLPI
+├── src/                     # Architecture GLPI 12 (contrôleurs Symfony, services)
 │   ├── Controller/          # /visualizer, /native, /cache/clear
 │   ├── Service/               # NativeDataService, VisualizerPageBuilder
 │   ├── I18n/                  # JsCatalog (window.__CM_I18N__)
@@ -100,7 +100,7 @@ categorymanager/
 └── docs/                    # PRD, stack, références API, images README (docs/images/)
 ```
 
-### URLs (version 0.2.0)
+### URLs (version 0.3.0)
 
 | Rôle | URL |
 |------|-----|

@@ -1,7 +1,7 @@
 <?php
 /**
  * -------------------------------------------------------------------------
- * CategoryManager — plugin GLPI 11 (architecture moderne : PSR-4 + contrôleurs)
+ * CategoryManager — plugin GLPI 12 (architecture moderne : PSR-4 + contrôleurs)
  * -------------------------------------------------------------------------
  * Point d'entrée enregistré par le noyau GLPI au chargement.
  * Les routes HTTP sont déclarées dans src/Controller/ (préfixe /plugins/categorymanager/).
@@ -18,7 +18,7 @@ use GlpiPlugin\Categorymanager\Itemtype\VisualizerMenu;
 use GlpiPlugin\Categorymanager\Profile\ProfileTab;
 
 /** Version affichée dans Configuration > Plugins */
-define('PLUGIN_CATEGORYMANAGER_VERSION', '0.2.0');
+define('PLUGIN_CATEGORYMANAGER_VERSION', '0.3.0');
 
 /**
  * Initialisation : autoload Composer, hooks, classes namespaced.
@@ -32,8 +32,6 @@ function plugin_init_categorymanager(): void
     if (is_readable($autoload)) {
         require_once $autoload;
     }
-
-    $PLUGIN_HOOKS['csrf_compliant']['categorymanager'] = true;
 
     // Entrée dans le menu « Outils » (clé interne GLPI : tools)
     $PLUGIN_HOOKS['menu_toadd']['categorymanager'] = [
@@ -63,11 +61,11 @@ function plugin_version_categorymanager(): array
         'homepage'     => 'https://github.com/mchuche/categorymanager',
         'requirements' => [
             'glpi' => [
-                'min' => '11.0',
-                'max' => '12.0',
+                'min' => '12.0.0',
+                'max' => '12.0.99',
             ],
             'php'  => [
-                'min' => '8.2.0',
+                'min' => '8.3.0',
             ],
         ],
     ];
@@ -78,8 +76,8 @@ function plugin_version_categorymanager(): array
  */
 function plugin_categorymanager_check_prerequisites(): bool
 {
-    if (version_compare(GLPI_VERSION, '11.0', '<')) {
-        echo __('This plugin requires GLPI >= 11.0.', 'categorymanager');
+    if (version_compare(GLPI_VERSION, '12.0.0', '<')) {
+        echo __('This plugin requires GLPI >= 12.0.', 'categorymanager');
 
         return false;
     }

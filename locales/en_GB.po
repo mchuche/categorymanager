@@ -167,9 +167,6 @@ msgstr "Invalid group_ids / start / end parameters."
 msgid "Invalid ids / start / end parameters."
 msgstr "Invalid ids / start / end parameters."
 
-msgid "Invalid or expired CSRF token — reload the visualizer page."
-msgstr "Invalid or expired CSRF token — reload the visualizer page."
-
 msgid "ITIL categories"
 msgstr "ITIL categories"
 
@@ -380,8 +377,8 @@ msgstr "Table"
 msgid "Temporal heatmap: month %s/12 (%s)…"
 msgstr "Temporal heatmap: month %s/12 (%s)…"
 
-msgid "This plugin requires GLPI >= 11.0."
-msgstr "This plugin requires GLPI >= 11.0."
+msgid "This plugin requires GLPI >= 12.0."
+msgstr "This plugin requires GLPI >= 12.0."
 
 msgid "Ticket volume per branch (category + sub-trees) over the last 12 rolling months (window up to today). Use ▶ / ▼ to show subcategories under each business root. The date used is the ticket opening date (GLPI field detected: date or date_creation)."
 msgstr "Ticket volume per branch (category + sub-trees) over the last 12 rolling months (window up to today). Use ▶ / ▼ to show subcategories under each business root. The date used is the ticket opening date (GLPI field detected: date or date_creation)."

@@ -34,7 +34,7 @@ EXTRA_FR: dict[str, str] = {
     "Access to the ITIL category visualizer": "Accès au visualiseur des catégories ITIL",
     "CategoryManager": "CategoryManager",
     "Access": "Accès",
-    "This plugin requires GLPI >= 11.0.": "Ce plugin nécessite GLPI ≥ 11.0.",
+    "This plugin requires GLPI >= 12.0.": "Ce plugin nécessite GLPI ≥ 12.0.",
     "CategoryManager access denied (profile or insufficient ticket read): %s": (
         "Accès CategoryManager refusé (profil ou droits de lecture des tickets insuffisants) : %s"
     ),
@@ -44,9 +44,6 @@ EXTRA_FR: dict[str, str] = {
     "JSON encoding failed (categories): %s": "Échec de l’encodage JSON (catégories) : %s",
     "JSON encoding failed (groups): %s": "Échec de l’encodage JSON (groupes) : %s",
     "POST method expected.": "Méthode POST attendue.",
-    "Invalid or expired CSRF token — reload the visualizer page.": (
-        "Jeton CSRF invalide ou expiré — rechargez la page du visualiseur."
-    ),
     'Invalid "ids" parameter.': 'Paramètre « ids » invalide.',
     "JSON encoding failed (ticket_counts): %s": "Échec de l’encodage JSON (ticket_counts) : %s",
     "Invalid ids / start / end parameters.": "Paramètres ids / start / end invalides.",

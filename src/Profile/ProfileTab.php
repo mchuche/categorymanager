@@ -26,7 +26,7 @@ use Session;
 class ProfileTab extends \Profile
 {
     /** Droit requis pour modifier les profils (pas le droit du plugin). */
-    public static $rightname = 'profile';
+    public static string $rightname = 'profile';
 
     /**
      * Déclaration des lignes affichées dans la matrice GLPI (une ligne = un droit stocké en base).

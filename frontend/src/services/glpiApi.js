@@ -49,33 +49,17 @@ class GLPIApiService {
   }
 
   /**
-   * POST JSON vers native.php avec jeton CSRF GLPI (réutilisable, validateCSRF preserve).
+   * POST JSON vers la route /native.
+   * Aucun jeton CSRF : GLPI 12 valide les en-têtes `Sec-Fetch-Site` / `Origin` envoyés par le navigateur.
    */
   _nativePostJson(action, body) {
-    const token =
-      typeof window !== 'undefined' && window.__CM_GLPI_CSRF_TOKEN__
-        ? String(window.__CM_GLPI_CSRF_TOKEN__)
-        : ''
-    if (!token) {
-      return Promise.reject(
-        new Error(
-          'Jeton CSRF GLPI absent (__CM_GLPI_CSRF_TOKEN__) — rechargez la page du visualiseur depuis GLPI.'
-        )
-      )
-    }
-    // GLPI 11 — {@see \Glpi\Kernel\Listener\ControllerListener\CheckCsrfListener} :
-    // - Si `Request::isXmlHttpRequest()` est vrai → CSRF lu depuis l’en-tête `X-Glpi-Csrf-Token`.
-    // - Sinon → CSRF lu depuis `$request->request` (formulaire), jamais depuis le corps JSON brut.
-    // Axios récent n’envoie pas toujours `X-Requested-With`, donc sans le forcer la branche
-    // « non-XHR » voit un tableau vide → « L’action que vous avez réalisée n’est pas autorisée ».
     return axios.post(
       `${this._nativeEndpointBase()}?action=${encodeURIComponent(action)}`,
-      { ...body, _glpi_csrf_token: token },
+      body,
       {
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-          'X-Glpi-Csrf-Token': token
+          'X-Requested-With': 'XMLHttpRequest'
         }
       }
     )

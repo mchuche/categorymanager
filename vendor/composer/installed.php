@@ -3,7 +3,7 @@
         'name' => 'mchuche/glpi-plugin-categorymanager',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => 'd7f47a70d0dd04049c0849d42121047ba12b745f',
+        'reference' => 'd4dfdceb5fef755cf8e2308988eaf706a5b47f38',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'mchuche/glpi-plugin-categorymanager' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => 'd7f47a70d0dd04049c0849d42121047ba12b745f',
+            'reference' => 'd4dfdceb5fef755cf8e2308988eaf706a5b47f38',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

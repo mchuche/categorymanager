@@ -12,7 +12,7 @@ use Session;
  * Classe d’ancrage menu — visualiseur de catégories (CategoryManager)
  * -------------------------------------------------------------------------
  * CommonGLPI fournit l’intégration au menu latéral. On force l’URL vers
- * route Symfony /visualizer pour éviter l’ambiguïté du routeur GLPI 11 avec
+ * route Symfony /visualizer pour éviter l’ambiguïté du routeur GLPI avec
  * un fichier front/menu.php homonyme d’une classe (cf. stockmanager).
  * -------------------------------------------------------------------------
  */
@@ -27,7 +27,7 @@ class VisualizerMenu extends CommonGLPI
      * Réglé par profil : Configuration > Profils > [profil] > onglet CategoryManager.
      * @see \GlpiPlugin\Categorymanager\Profile\ProfileTab::getAllRights()
      */
-    public static $rightname = 'plugin_categorymanager';
+    public static string $rightname = 'plugin_categorymanager';
 
     /**
      * Libellé du type (menu, en-têtes).
@@ -38,7 +38,7 @@ class VisualizerMenu extends CommonGLPI
     }
 
     /**
-     * Icône Tabler (GLPI 11) pour le menu latéral.
+     * Icône Tabler pour le menu latéral.
      */
     public static function getIcon(): string
     {
