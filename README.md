@@ -6,17 +6,29 @@ Visualiseur des **catégories ITIL** (Sunburst, métriques, comptages tickets) d
 
 - **GLPI** 12.0.x — pour GLPI 11, utiliser la version 0.2.0 du plugin (bornes min/max : [`plugin_version_categorymanager()`](setup.php) dans `setup.php`).
 - **PHP** ≥ 8.3 (idem `requirements` dans `setup.php`).
-- **Composer** : `composer install` dans `plugins/categorymanager/` (génère `vendor/autoload.php`).
 
 ## Installation côté GLPI
 
 1. Déposer le dossier du plugin sous `plugins/categorymanager/` (comme tout plugin GLPI).
-2. Vérifier que les **fichiers du build** sont présents dans [`public/`](public/) (`index.html`, dossier `assets/`). Sans eux, la page du visualiseur affiche un message invitant à lancer le build.
+2. Vérifier que les **fichiers du build** sont présents dans [`public/`](public/) (`index.html`, dossier `lib/`). Sans eux, la page du visualiseur affiche un message invitant à lancer le build.
 3. Dans GLPI : **Configuration → Plugins** → installer / activer **CategoryManager**.
 4. Menu utilisateur : **Outils → Visualiseur catégories** (libellé selon la langue).
 5. **Droits** : **Configuration → Profils** → onglet **CategoryManager** → **Lecture** (`plugin_categorymanager`). Détails dans [`frontend/README.md`](frontend/README.md) (section plugin GLPI).
 
-La page principale utilise **`Html::header` / `footer`** et un template **Twig** (`templates/visualizer_page.html.twig`) pour l’en-tête de page façon GLPI (cartes, icônes Tabler) ; le build **Vue** reste chargé dans ce cadre lorsque `public/` est présent.
+### Mise à jour depuis GLPI 11
+
+1. Sauvegarder la base, puis mettre à jour GLPI et remplacer le dossier du plugin par la version 0.3.0 ou suivante.
+2. GLPI 12 suspend les plugins pendant sa propre mise à jour. Relancer leur exécution depuis **Configuration → Plugins**, ou en ligne de commande, à la racine de GLPI :
+
+```bash
+php bin/console plugin:resume_execution
+php bin/console plugin:install categorymanager -u glpi
+php bin/console plugin:activate categorymanager
+```
+
+Les droits déjà réglés par profil sont conservés.
+
+La page est rendue par un contrôleur et un template **Twig** (`templates/visualizer_page.html.twig`) basé sur le gabarit de page de GLPI ; le build **Vue** est chargé dans ce cadre.
 
 ## Exemple — vue Sunburst : Structure et Tickets
 
@@ -86,7 +98,7 @@ Le build Vite écrit directement dans `plugins/categorymanager/public/` (voir [`
 ```
 categorymanager/
 ├── setup.php, hook.php      # Point d'entrée GLPI, installation / droits
-├── composer.json, vendor/   # Autoload PSR-4 (GlpiPlugin\Categorymanager\)
+├── composer.json            # Métadonnées et autoload des tests (src/ est chargé par GLPI)
 ├── categorymanager.xml      # Métadonnées catalogue plugins GLPI
 ├── src/                     # Architecture GLPI 12 (contrôleurs Symfony, services)
 │   ├── Controller/          # /visualizer, /native, /cache/clear
@@ -97,6 +109,8 @@ categorymanager/
 ├── templates/               # Twig (@categorymanager/…) — enveloppe « corporate » du visualiseur
 ├── public/                  # Build de production (généré par npm run build)
 ├── frontend/                # Sources Vue + serveur FastAPI de développement
+├── tests/                   # Tests PHPUnit
+├── tools/HEADER             # En-tête de licence des fichiers sources
 └── docs/                    # PRD, stack, références API, images README (docs/images/)
 ```
 
@@ -108,6 +122,26 @@ categorymanager/
 | API JSON | `/plugins/categorymanager/native?action=…` |
 | Vidage cache (no-op) | `POST /plugins/categorymanager/cache/clear` |
 
-## Licence## Licence
+## Développement
 
-GPLv3+ (voir métadonnées du plugin dans `setup.php`).
+Les outils et leur configuration viennent du [modèle officiel de plugin](https://github.com/pluginsGLPI/empty). Ils s’exécutent depuis `plugins/categorymanager/`, dans une installation de **développement** de GLPI :
+
+```bash
+composer install                       # autoload des tests
+../../vendor/bin/phpunit               # tests PHP (plugin installé avec --env=testing)
+../../vendor/bin/phpstan analyse       # analyse statique
+../../vendor/bin/php-cs-fixer fix      # style
+../../vendor/bin/rector process        # modernisation
+cd frontend && npm test                # tests JavaScript
+```
+
+GitHub Actions lance ces contrôles à chaque pull request.
+
+## Publier une version
+
+1. Mettre à jour `PLUGIN_CATEGORYMANAGER_VERSION` (`setup.php`), `categorymanager.xml` et `CHANGELOG.md`.
+2. Après fusion dans `main`, pousser un tag du même numéro (`0.3.0`) : GitHub Actions construit l’archive et crée la release.
+
+## Licence
+
+[GPLv3 ou ultérieure](LICENSE).

@@ -1,37 +1,56 @@
 <?php
+
 /**
  * -------------------------------------------------------------------------
- * CategoryManager — plugin GLPI 12 (architecture moderne : PSR-4 + contrôleurs)
+ * CategoryManager plugin for GLPI
  * -------------------------------------------------------------------------
- * Point d'entrée enregistré par le noyau GLPI au chargement.
- * Les routes HTTP sont déclarées dans src/Controller/ (préfixe /plugins/categorymanager/).
+ *
+ * LICENSE
+ *
+ * This file is part of CategoryManager.
+ *
+ * CategoryManager is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * CategoryManager is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with CategoryManager. If not, see <https://www.gnu.org/licenses/>.
+ * -------------------------------------------------------------------------
+ * @copyright Copyright (C) 2026 mchuche
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * @link      https://github.com/mchuche/categorymanager
  * -------------------------------------------------------------------------
  */
-
-if (!defined('GLPI_ROOT')) {
-    die("Sorry. You can't access this file directly");
-}
-
-include_once __DIR__ . '/hook.php';
 
 use GlpiPlugin\Categorymanager\Itemtype\VisualizerMenu;
 use GlpiPlugin\Categorymanager\Profile\ProfileTab;
 
 /** Version affichée dans Configuration > Plugins */
+/** @phpstan-ignore theCodingMachineSafe.function (constante jamais définie ailleurs) */
 define('PLUGIN_CATEGORYMANAGER_VERSION', '0.3.0');
 
+// Version minimale de GLPI, incluse
+/** @phpstan-ignore theCodingMachineSafe.function (constante jamais définie ailleurs) */
+define('PLUGIN_CATEGORYMANAGER_MIN_GLPI', '12.0.0');
+
+// Version maximale de GLPI, exclue
+/** @phpstan-ignore theCodingMachineSafe.function (constante jamais définie ailleurs) */
+define('PLUGIN_CATEGORYMANAGER_MAX_GLPI', '12.0.99');
+
 /**
- * Initialisation : autoload Composer, hooks, classes namespaced.
+ * Initialisation : menu et onglet Profil.
+ * Les classes de src/ (PSR-4) et les routes de src/Controller/ sont chargées par GLPI.
  */
 function plugin_init_categorymanager(): void
 {
+    /** @var array<string, array<string, mixed>> $PLUGIN_HOOKS */
     global $PLUGIN_HOOKS;
-
-    // Autoload PSR-4 (GlpiPlugin\Categorymanager\) — requis pour contrôleurs et services
-    $autoload = __DIR__ . '/vendor/autoload.php';
-    if (is_readable($autoload)) {
-        require_once $autoload;
-    }
 
     // Entrée dans le menu « Outils » (clé interne GLPI : tools)
     $PLUGIN_HOOKS['menu_toadd']['categorymanager'] = [
@@ -49,57 +68,37 @@ function plugin_init_categorymanager(): void
 /**
  * Métadonnées du plugin (nom, version, prérequis).
  *
- * @return array<string, mixed>
+ * @return array{
+ *      name: string,
+ *      version: string,
+ *      author: string,
+ *      license: string,
+ *      homepage: string,
+ *      csp_compliant: bool,
+ *      requirements: array{
+ *          glpi: array{min: string, max: string},
+ *          php: array{min: string}
+ *      }
+ * }
  */
 function plugin_version_categorymanager(): array
 {
     return [
-        'name'         => 'CategoryManager',
-        'version'      => PLUGIN_CATEGORYMANAGER_VERSION,
-        'author'       => 'CategoryManager',
-        'license'      => 'GPLv3+',
-        'homepage'     => 'https://github.com/mchuche/categorymanager',
+        'name'          => 'CategoryManager',
+        'version'       => PLUGIN_CATEGORYMANAGER_VERSION,
+        'author'        => 'mchuche',
+        'license'       => 'GPLv3+',
+        'homepage'      => 'https://github.com/mchuche/categorymanager',
         // Tous les <script> passent par Html::script() / Html::scriptBlock(), qui posent le nonce (GLPI >= 12.0.4)
         'csp_compliant' => true,
-        'requirements' => [
+        'requirements'  => [
             'glpi' => [
-                'min' => '12.0.0',
-                'max' => '12.0.99',
+                'min' => PLUGIN_CATEGORYMANAGER_MIN_GLPI,
+                'max' => PLUGIN_CATEGORYMANAGER_MAX_GLPI,
             ],
             'php'  => [
                 'min' => '8.3.0',
             ],
         ],
     ];
-}
-
-/**
- * Vérifications avant installation / activation.
- */
-function plugin_categorymanager_check_prerequisites(): bool
-{
-    if (version_compare(GLPI_VERSION, '12.0.0', '<')) {
-        echo __('This plugin requires GLPI >= 12.0.', 'categorymanager');
-
-        return false;
-    }
-
-    if (!is_readable(__DIR__ . '/vendor/autoload.php')) {
-        echo __(
-            'Composer autoload missing — run `composer install` in the plugin directory (plugins/categorymanager).',
-            'categorymanager'
-        );
-
-        return false;
-    }
-
-    return true;
-}
-
-/**
- * Indique si le plugin est correctement configuré après installation.
- */
-function plugin_categorymanager_check_config(bool $verbose = false): bool
-{
-    return true;
 }

@@ -32,7 +32,7 @@ Quel que soit le mode, l’interface offre notamment :
 
 ## Prérequis — développement local (Mode A)
 
-- **Node.js** **16.14+** (build Vite 4) ou **18+** recommandé, et `npm`
+- **Node.js** **20.19+** ou **22.12+** (build Vite 8), et `npm`
 - **Python 3.10+** avec `pip` (backend FastAPI)
 - Une instance GLPI avec l’**API REST bas niveau** (`apirest.php`) activée pour les tests du proxy
 - **App-Token** et **User-Token** renseignés dans `server/.env` (secrets **uniquement** côté machine de dev, jamais committés)
@@ -136,7 +136,7 @@ Si vous hébergez l’application **en dehors** de GLPI tout en gardant le proxy
 
 **Données :** tout transite par **route `/plugins/categorymanager/native`** — session GLPI, **aucun** jeton App/User ni appel à `apirest.php` depuis le navigateur.
 
-**Accès par profil :** **Configuration → Profils** → [profil] → onglet **CategoryManager** → case **Lecture** (`plugin_categorymanager`). Depuis la version **0.1.2**, la lecture est **accordée par défaut** aux nouvelles entrées de droits ; vous pouvez la retirer pour masquer le menu. Après mise à jour du plugin depuis la **0.1.1**, exécutez **Mettre à jour** dans la liste des plugins pour réaligner les droits. Si la ligne de droit du plugin n’existe pas encore en session, le code peut retomber sur la lecture **ticket** (comportement historique).
+**Accès par profil :** **Configuration → Profils** → [profil] → onglet **CategoryManager** → case **Lecture** (`plugin_categorymanager`). À l’installation, la lecture est **accordée par défaut** aux profils de l’interface centrale ; retirez-la pour masquer le menu et bloquer l’API. L’interface simplifiée (*Self-Service*) n’a jamais accès au visualiseur.
 
 ---
 
@@ -160,7 +160,7 @@ plugins/categorymanager/
     src/services/      # glpiApi.js : détection native (__CM_NATIVE_API__) vs /api/glpi/…
   /plugins/categorymanager/native      # API JSON Mode B (session GLPI)
   public/              # Sortie du `npm run build` (Vite → outDir)
-  front/visualizer.php # Header/footer GLPI + Twig + globales JS + bundle Vue
+  src/Controller/      # Routes GLPI : page, API JSON
   docs/                # PRD, stack, références API (hors code applicatif)
 ```
 

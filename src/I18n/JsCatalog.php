@@ -1,18 +1,41 @@
 <?php
 
+/**
+ * -------------------------------------------------------------------------
+ * CategoryManager plugin for GLPI
+ * -------------------------------------------------------------------------
+ *
+ * LICENSE
+ *
+ * This file is part of CategoryManager.
+ *
+ * CategoryManager is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * CategoryManager is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with CategoryManager. If not, see <https://www.gnu.org/licenses/>.
+ * -------------------------------------------------------------------------
+ * @copyright Copyright (C) 2026 mchuche
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * @link      https://github.com/mchuche/categorymanager
+ * -------------------------------------------------------------------------
+ */
+
 declare(strict_types=1);
 
 namespace GlpiPlugin\Categorymanager\I18n;
 
 /**
- * -------------------------------------------------------------------------
- * Chaînes UI pour le bundle JavaScript (injectées dans window.__CM_I18N__)
- * -------------------------------------------------------------------------
- * Chaque valeur passe par gettext (domaine categorymanager) : les mêmes msgid
- * que dans locales/*.po pour en_GB / fr_FR.
- * -------------------------------------------------------------------------
+ * Chaînes de l'interface Vue (injectées dans window.__CM_I18N__).
+ * Chaque valeur passe par gettext (domaine categorymanager).
  */
-
 final class JsCatalog
 {
     /**
@@ -117,31 +140,31 @@ final class JsCatalog
             /** Infobulles Sunburst (complément aux libellés courts ci-dessus). */
             'hint_proportional_tickets_title' => __(
                 'Sectors proportional to ticket count per branch (total including subcategories).',
-                'categorymanager'
+                'categorymanager',
             ),
             'hint_structure_angles_title' => __(
                 'Sectors by hierarchy only (angles tied to leaves), without weighting by ticket volume.',
-                'categorymanager'
+                'categorymanager',
             ),
 
             /** Étapes de chargement détaillées (liste catégories + compteurs). */
             'loading_prep' => __('Preparing load (GLPI session, then category list)…', 'categorymanager'),
             'loading_step1' => __(
                 'Step 1/3 — Connecting to GLPI API and retrieving ITIL categories…',
-                'categorymanager'
+                'categorymanager',
             ),
             'loading_step2' => __('Step 2/3 — %s categories received. Preparing ticket counts…', 'categorymanager'),
             'loading_step3_prep' => __(
                 'Step 3/3 — Counting tickets (full history for table/tree): preparing search/Ticket requests (0 / %s)…',
-                'categorymanager'
+                'categorymanager',
             ),
             'loading_step3_progress' => __(
                 'Step 3/3 — Counting tickets: %s / %s categories processed (batched requests to GLPI)…',
-                'categorymanager'
+                'categorymanager',
             ),
             'loading_finalize' => __(
                 'Finalizing — branch totals (including subcategories) and hierarchy levels…',
-                'categorymanager'
+                'categorymanager',
             ),
 
             /** Erreurs Vue (chargement / rafraîchissement). */
@@ -151,7 +174,7 @@ final class JsCatalog
             'error_categories_retrieval' => __('Error retrieving categories: %s', 'categorymanager'),
             'error_load_failed_verbose' => __(
                 'Load failed — see error message below or console (F12).',
-                'categorymanager'
+                'categorymanager',
             ),
             'sunburst_count_failed' => __('Unable to count for this period.', 'categorymanager'),
 
@@ -161,7 +184,7 @@ final class JsCatalog
             'heatmap_prep_ranges' => __('Preparing monthly ranges…', 'categorymanager'),
             'heatmap_load_failed' => __(
                 'Unable to load temporal heatmap (check API rights / Ticket date field).',
-                'categorymanager'
+                'categorymanager',
             ),
             'heatmap_groups_month_loading' => __('Groups: month %s/12 (%s)…', 'categorymanager'),
             'heatmap_groups_month_progress' => __('Month %s/12 (%s) — %s/%s groups', 'categorymanager'),
@@ -169,7 +192,7 @@ final class JsCatalog
             'heatmap_groups_none' => __('No GLPI groups found — check API rights or user profile.', 'categorymanager'),
             'heatmap_groups_load_failed' => __(
                 'Unable to load group heatmap (check API rights / Ticket fields).',
-                'categorymanager'
+                'categorymanager',
             ),
         ];
     }

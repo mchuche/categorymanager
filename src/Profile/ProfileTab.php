@@ -1,5 +1,33 @@
 <?php
 
+/**
+ * -------------------------------------------------------------------------
+ * CategoryManager plugin for GLPI
+ * -------------------------------------------------------------------------
+ *
+ * LICENSE
+ *
+ * This file is part of CategoryManager.
+ *
+ * CategoryManager is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * CategoryManager is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with CategoryManager. If not, see <https://www.gnu.org/licenses/>.
+ * -------------------------------------------------------------------------
+ * @copyright Copyright (C) 2026 mchuche
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * @link      https://github.com/mchuche/categorymanager
+ * -------------------------------------------------------------------------
+ */
+
 declare(strict_types=1);
 
 namespace GlpiPlugin\Categorymanager\Profile;
@@ -7,105 +35,77 @@ namespace GlpiPlugin\Categorymanager\Profile;
 use CommonGLPI;
 use GlpiPlugin\Categorymanager\Itemtype\VisualizerMenu;
 use Html;
+use Profile;
 use Session;
 
 /**
- * -------------------------------------------------------------------------
- * Onglet « Profils » — droit d’accès au visualiseur CategoryManager
- * -------------------------------------------------------------------------
- * Enregistré via {@see Plugin::registerClass} avec `addtabon` => `Profile`.
- * L’administrateur coche quels profils peuvent ouvrir la page (lecture seule).
- * Le nom technique du droit en base est `plugin_categorymanager` (colonne
- * `glpi_profilerights.name`), aligné sur {@see VisualizerMenu::$rightname}.
- * -------------------------------------------------------------------------
+ * Onglet « CategoryManager » de Configuration > Profils > [profil] : droit d'accès au visualiseur.
  */
-
-/**
- * Matrice de droits sur la fiche Profil (Configuration > Profils > [profil] > CategoryManager).
- */
-class ProfileTab extends \Profile
+class ProfileTab extends Profile
 {
     /** Droit requis pour modifier les profils (pas le droit du plugin). */
     public static string $rightname = 'profile';
 
-    /**
-     * Déclaration des lignes affichées dans la matrice GLPI (une ligne = un droit stocké en base).
-     *
-     * @return list<array{itemtype: class-string, label: string, field: string, rights: array<int, string>}>
-     */
-    public static function getAllRights(): array
-    {
-        return [
-            [
-                'itemtype' => VisualizerMenu::class,
-                'label'    => __('Access to the ITIL category visualizer', 'categorymanager'),
-                'field'    => 'plugin_categorymanager',
-                'rights'   => [
-                    READ => __('Read'),
-                ],
-            ],
-        ];
-    }
-
-    /**
-     * Titre de l’onglet sur la fiche Profil.
-     */
     public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
     {
-        if ($item->getType() === \Profile::class) {
-            return __('CategoryManager', 'categorymanager');
+        if ($item instanceof Profile && $item->getID() > 0) {
+            return self::createTabEntry(
+                __('CategoryManager', 'categorymanager'),
+                0,
+                $item::class,
+                VisualizerMenu::getIcon(),
+            );
         }
 
         return '';
     }
 
-    /**
-     * Contenu de l’onglet : matrice lecture pour le droit `plugin_categorymanager`.
-     */
     public static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0)
     {
-        if ($item->getType() === \Profile::class) {
-            $profile = new self();
-            $profile->showFormCategorymanager((int) $item->getID());
+        if ($item instanceof Profile) {
+            (new self())->showRightsForm($item->getID());
         }
 
         return true;
     }
 
     /**
-     * Affiche la matrice de droits (sauvegarde via le formulaire standard du profil GLPI).
-     *
-     * @param int $profiles_id identifiant du profil en cours d’édition
+     * Affiche la matrice de droits, enregistrée par le formulaire standard du profil GLPI.
      */
-    public function showFormCategorymanager(int $profiles_id): void
+    private function showRightsForm(int $profiles_id): void
     {
-        echo "<div class='firstbloc'>";
-
-        // Étape 1 : seuls les comptes qui gèrent les profils peuvent modifier la matrice (pas les utilisateurs « helpdesk » sans droit profile)
-        $canedit = Session::haveRightsOr(self::$rightname, [CREATE, UPDATE, PURGE]);
-        $profile = new \Profile();
-
-        // Étape 2 : même formulaire POST que le reste de la fiche Profil (traitement standard GLPI sur « update »)
-        if ($canedit) {
-            echo "<form method='post' action='" . htmlspecialchars($profile->getFormURL(), ENT_QUOTES, 'UTF-8') . "'>";
+        $profile = new Profile();
+        if (!$profile->can($profiles_id, READ)) {
+            return;
         }
 
-        // Étape 3 : charger le profil ciblé pour que displayRightsChoiceMatrix lise les valeurs courantes dans glpi_profilerights
-        $profile->getFromDB($profiles_id);
+        $can_edit = Session::haveRight(self::$rightname, UPDATE);
+
+        echo "<div class='spaced'>";
+        if ($can_edit) {
+            echo "<form method='post' action='" . htmlescape(Profile::getFormURL()) . "'>";
+        }
+
         $profile->displayRightsChoiceMatrix(
-            self::getAllRights(),
             [
-                'canedit'       => $canedit,
-                'default_class' => 'tab_bg_2',
-                'title'         => __('Access', 'categorymanager'),
-            ]
+                [
+                    'itemtype' => VisualizerMenu::class,
+                    'label'    => __('Access to the ITIL category visualizer', 'categorymanager'),
+                    'field'    => VisualizerMenu::$rightname,
+                    'rights'   => [READ => __('Read')],
+                ],
+            ],
+            [
+                'canedit' => $can_edit,
+                'title'   => __('Access', 'categorymanager'),
+            ],
         );
 
-        if ($canedit) {
-            echo "<div class='center'>";
+        if ($can_edit) {
+            echo "<div class='text-center'>";
             echo Html::hidden('id', ['value' => $profiles_id]);
-            echo Html::submit(_sx('button', 'Save'), ['name' => 'update', 'class' => 'btn btn-primary']);
-            echo "</div>\n";
+            echo Html::submit(_x('button', 'Save'), ['name' => 'update', 'class' => 'btn btn-primary']);
+            echo '</div>';
             Html::closeForm();
         }
 

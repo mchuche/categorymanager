@@ -74,8 +74,8 @@ msgstr "Arbre des catégories et volumes par branche"
 msgid "CategoryManager"
 msgstr "CategoryManager"
 
-msgid "CategoryManager access denied (profile or insufficient ticket read): %s"
-msgstr "Accès CategoryManager refusé (profil ou droits de lecture des tickets insuffisants) : %s"
+msgid "CategoryManager access denied: your profile lacks the read right."
+msgstr "Accès à CategoryManager refusé : votre profil n’a pas le droit de lecture."
 
 msgid "CategoryManager — GLPI visualization"
 msgstr "CategoryManager — visualisation GLPI"
@@ -158,35 +158,17 @@ msgstr "Initialisation…"
 msgid "Intensity = count of solved (5) or closed (6) tickets for the month, by resolution date (solvedate) and assigned group."
 msgstr "Intensité = nombre de tickets résolus (5) ou fermés (6) pour le mois, selon la date de résolution (solvedate) et le groupe assigné."
 
-msgid "Invalid \"ids\" parameter."
-msgstr "Paramètre « ids » invalide."
+msgid "Invalid \"%s\" parameter."
+msgstr "Paramètre « %s » invalide."
 
-msgid "Invalid group_ids / start / end parameters."
-msgstr "Paramètres group_ids / start / end invalides."
-
-msgid "Invalid ids / start / end parameters."
-msgstr "Paramètres ids / start / end invalides."
+msgid "Invalid JSON body."
+msgstr "Corps JSON invalide."
 
 msgid "ITIL categories"
 msgstr "Catégories ITIL"
 
 msgid "ITIL category visualization"
 msgstr "Visualisation des catégories ITIL"
-
-msgid "JSON encoding failed (categories): %s"
-msgstr "Échec de l’encodage JSON (catégories) : %s"
-
-msgid "JSON encoding failed (group_counts_range): %s"
-msgstr "Échec de l’encodage JSON (group_counts_range) : %s"
-
-msgid "JSON encoding failed (groups): %s"
-msgstr "Échec de l’encodage JSON (groupes) : %s"
-
-msgid "JSON encoding failed (ticket_counts): %s"
-msgstr "Échec de l’encodage JSON (ticket_counts) : %s"
-
-msgid "JSON encoding failed (ticket_counts_range): %s"
-msgstr "Échec de l’encodage JSON (ticket_counts_range) : %s"
 
 msgid "Level"
 msgstr "Niveau"
@@ -376,9 +358,6 @@ msgstr "Tableau"
 
 msgid "Temporal heatmap: month %s/12 (%s)…"
 msgstr "Carte temporelle : mois %s/12 (%s)…"
-
-msgid "This plugin requires GLPI >= 12.0."
-msgstr "Ce plugin nécessite GLPI ≥ 12.0."
 
 msgid "Ticket volume per branch (category + sub-trees) over the last 12 rolling months (window up to today). Use ▶ / ▼ to show subcategories under each business root. The date used is the ticket opening date (GLPI field detected: date or date_creation)."
 msgstr "Volume de tickets par branche (catégorie + sous-arbres) sur les 12 derniers mois glissants (fenêtre jusqu’à aujourd’hui). Utilisez ▶ / ▼ pour afficher les sous-catégories sous chaque racine métier. La date utilisée est la date d’ouverture du ticket (champ GLPI détecté : date ou date_creation)."

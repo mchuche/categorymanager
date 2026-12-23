@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "vitest run",
     "server": "cd server && python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000"
   },
   "dependencies": {
@@ -16,10 +17,11 @@
     "d3": "^7.9.0"
   },
   "engines": {
-    "node": ">=16.14.0"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^4.6.2",
-    "vite": "^4.5.5"
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }

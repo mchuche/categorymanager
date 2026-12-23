@@ -7,16 +7,21 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/). Versions : [SemVer]
 ### Ajouté
 - Compatibilité GLPI 12.0.
 - Compatibilité avec la Content Security Policy de GLPI (≥ 12.0.4) : `csp_compliant`.
-- Fichiers `LICENSE` et `CHANGELOG.md`.
+- Tests PHPUnit et Vitest, intégration continue, publication automatique des releases.
+- Icône dans l’onglet Profil et fil d’Ariane complet sur la page du visualiseur.
+- Logo, `LICENSE` et `CHANGELOG.md`.
 
 ### Modifié
 - PHP 8.3 minimum.
 - Chemins du build Vue relatifs, servis sans le préfixe `/public` déprécié.
 - À l'installation, seuls les profils de l'interface centrale reçoivent le droit de lecture.
-- Dépendances JavaScript mises à jour (axios, Vue…).
+- Dépendances JavaScript mises à jour (axios, Vue…), build avec Vite 8 (Node.js 20.19+).
+- Les dates et identifiants invalides envoyés à l’API sont refusés (erreur 400).
 
 ### Supprimé
 - Compatibilité GLPI 11 : utiliser la version 0.2.0.
+- Dossier `vendor/` : GLPI charge lui-même les classes de `src/`.
+- Migration des droits des versions antérieures à 0.1.2.
 - Jetons CSRF : GLPI 12 contrôle les en-têtes `Sec-Fetch-Site` / `Origin`.
 
 ### Sécurité
