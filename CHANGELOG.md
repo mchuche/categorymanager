@@ -20,6 +20,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/). Versions : [SemVer]
 
 ### Corrigé
 - Erreur 504 au chargement avec beaucoup de tickets : chaque comptage parcourt les tickets une seule fois au lieu d'une fois par lot de catégories, et les totaux comme les longues périodes sont calculés à partir des index.
+- Après un changement d'entité, de profil ou d'utilisateur, les chiffres gardés par le navigateur ne sont plus réutilisés.
 - Les comptages ne bloquent plus les autres pages GLPI de l'utilisateur.
 
 ### Supprimé

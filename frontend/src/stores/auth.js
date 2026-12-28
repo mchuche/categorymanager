@@ -30,10 +30,13 @@ import { defineStore } from 'pinia'
 
 /**
  * Clé stable pour les caches localStorage (même valeur que VITE_GLPI_PUBLIC_BASE_URL sans slash final).
- * En mode plugin GLPI, les caches sont isolés par instance via cette clé (« default » si non définie).
+ * En mode plugin GLPI, `__CM_CACHE_CONTEXT__` (fourni par PHP) isole en plus les caches par utilisateur,
+ * profil et entités actives : les compteurs en dépendent.
  */
 export function getInstanceCacheKey() {
-  return (import.meta.env.VITE_GLPI_PUBLIC_BASE_URL || 'default').replace(/\/$/, '')
+  const instance = (import.meta.env.VITE_GLPI_PUBLIC_BASE_URL || 'default').replace(/\/$/, '')
+  const context = typeof window !== 'undefined' ? window.__CM_CACHE_CONTEXT__ : ''
+  return context ? `${instance}#${context}` : instance
 }
 
 /**

@@ -98,6 +98,7 @@ final class VisualizerPageBuilder
         $globals = [
             '__CM_NATIVE_API__' => $plugin_url . '/native',
             '__CM_PLUGIN_WEB__' => $plugin_url,
+            '__CM_CACHE_CONTEXT__' => self::getCacheContext(),
             '__CM_LOCALE__'     => Session::getLanguage() ?? 'en_GB',
             '__CM_I18N__'       => JsCatalog::getJsMessages(),
         ];
@@ -108,6 +109,27 @@ final class VisualizerPageBuilder
         }
 
         return Html::scriptBlock($script);
+    }
+
+    /**
+     * Identifie ce que l'utilisateur a le droit de voir. L'interface garde ses comptages dans le
+     * navigateur : ils ne doivent pas resservir après un changement d'utilisateur, de profil ou d'entité.
+     */
+    private static function getCacheContext(): string
+    {
+        $entities = $_SESSION['glpiactiveentities'] ?? [];
+        if (!is_array($entities)) {
+            $entities = [];
+        }
+
+        sort($entities);
+        $profile = $_SESSION['glpiactiveprofile'] ?? null;
+
+        return hash('sha256', json_encode([
+            Session::getLoginUserID(),
+            is_array($profile) ? $profile['id'] ?? 0 : 0,
+            $entities,
+        ]));
     }
 
     /**
