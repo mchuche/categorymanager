@@ -3,14 +3,19 @@
     "description": "GLPI plugin — ITIL category visualizer (Sunburst, heatmaps)",
     "license": "GPL-3.0-or-later",
     "require": {
-        "php": ">=8.2"
-    },
-    "autoload": {
-        "psr-4": {
-            "GlpiPlugin\\Categorymanager\\": "src/"
-        }
+        "php": ">=8.3"
     },
     "config": {
+        "autoloader-suffix": "PluginCategorymanager",
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.3.99"
+        },
         "sort-packages": true
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "GlpiPlugin\\Categorymanager\\Tests\\": "tests/"
+        }
     }
 }

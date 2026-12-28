@@ -1,10 +1,39 @@
+/**
+ * -------------------------------------------------------------------------
+ * CategoryManager plugin for GLPI
+ * -------------------------------------------------------------------------
+ *
+ * LICENSE
+ *
+ * This file is part of CategoryManager.
+ *
+ * CategoryManager is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * CategoryManager is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with CategoryManager. If not, see <https://www.gnu.org/licenses/>.
+ * -------------------------------------------------------------------------
+ * @copyright Copyright (C) 2026 mchuche
+ * @license   GPLv3+ https://www.gnu.org/licenses/gpl-3.0.html
+ * @link      https://github.com/mchuche/categorymanager
+ * -------------------------------------------------------------------------
+ */
+
 import axios from 'axios'
 
 /**
  * Taille max d’ids par POST vers `route /native` (ticket_counts, plages, groupes).
- * Plusieurs requêtes courtes évitent un seul POST très long → 504 Gateway Time-out (nginx).
+ * Volontairement grande : côté PHP, chaque POST parcourt les tickets une fois, quel que soit le
+ * nombre d’ids. Découper davantage multiplie d’autant la durée totale.
  */
-const CM_NATIVE_POST_CHUNK = 75
+const CM_NATIVE_POST_CHUNK = 10000
 
 /**
  * Service GLPI : deux transports possibles.
@@ -49,33 +78,17 @@ class GLPIApiService {
   }
 
   /**
-   * POST JSON vers native.php avec jeton CSRF GLPI (réutilisable, validateCSRF preserve).
+   * POST JSON vers la route /native.
+   * Aucun jeton CSRF : GLPI 12 valide les en-têtes `Sec-Fetch-Site` / `Origin` envoyés par le navigateur.
    */
   _nativePostJson(action, body) {
-    const token =
-      typeof window !== 'undefined' && window.__CM_GLPI_CSRF_TOKEN__
-        ? String(window.__CM_GLPI_CSRF_TOKEN__)
-        : ''
-    if (!token) {
-      return Promise.reject(
-        new Error(
-          'Jeton CSRF GLPI absent (__CM_GLPI_CSRF_TOKEN__) — rechargez la page du visualiseur depuis GLPI.'
-        )
-      )
-    }
-    // GLPI 11 — {@see \Glpi\Kernel\Listener\ControllerListener\CheckCsrfListener} :
-    // - Si `Request::isXmlHttpRequest()` est vrai → CSRF lu depuis l’en-tête `X-Glpi-Csrf-Token`.
-    // - Sinon → CSRF lu depuis `$request->request` (formulaire), jamais depuis le corps JSON brut.
-    // Axios récent n’envoie pas toujours `X-Requested-With`, donc sans le forcer la branche
-    // « non-XHR » voit un tableau vide → « L’action que vous avez réalisée n’est pas autorisée ».
     return axios.post(
       `${this._nativeEndpointBase()}?action=${encodeURIComponent(action)}`,
-      { ...body, _glpi_csrf_token: token },
+      body,
       {
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-          'X-Glpi-Csrf-Token': token
+          'X-Requested-With': 'XMLHttpRequest'
         }
       }
     )

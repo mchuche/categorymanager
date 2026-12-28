@@ -1,0 +1,7 @@
+docs
+frontend
+scripts
+Makefile
+psalm.xml
+.php-cs-fixer.php
+.ignore-release

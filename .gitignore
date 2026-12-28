@@ -4,6 +4,14 @@
 # Le projet Vue / Vite vit dans frontend/ ; voir aussi frontend/.gitignore.
 
 # -----------------------------------------------------------------------------
+# Dépendances et caches des outils PHP, archives de publication
+# -----------------------------------------------------------------------------
+vendor/
+composer.lock
+var/
+dist/
+
+# -----------------------------------------------------------------------------
 # Dépendances Node (front — répertoire frontend/)
 # -----------------------------------------------------------------------------
 frontend/node_modules/
