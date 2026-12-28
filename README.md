@@ -140,7 +140,7 @@ GitHub Actions lance ces contrôles à chaque pull request.
 ## Publier une version
 
 1. Mettre à jour `PLUGIN_CATEGORYMANAGER_VERSION` (`setup.php`), `categorymanager.xml` et `CHANGELOG.md`.
-2. Après fusion dans `main`, pousser un tag du même numéro (`0.3.0`) : GitHub Actions construit l’archive et crée la release.
+2. Après fusion dans `main`, ouvrir l’onglet **Actions** du dépôt, choisir **Publish release**, puis **Run workflow** : le tag, l’archive et la release sont créés automatiquement.
 
 ## Licence
 
