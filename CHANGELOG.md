@@ -2,7 +2,7 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/). Versions : [SemVer](https://semver.org/lang/fr/).
 
-## [0.3.0] - Non publié
+## [0.3.0] - 2026-12-28
 
 ### Ajouté
 - Compatibilité GLPI 12.0.
