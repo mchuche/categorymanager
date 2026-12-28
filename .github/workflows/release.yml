@@ -1,13 +1,52 @@
 name: "Publish release"
 
+# Deux façons de publier :
+# - bouton « Run workflow » (onglet Actions) : crée le tag d'après la version de setup.php, puis publie ;
+# - envoi d'un tag par git.
 on:
+  workflow_dispatch:
   push:
     tags:
        - '*'
 
 jobs:
+  tag:
+    name: "Resolve tag"
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: "write"
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: "actions/checkout@v7"
+        with:
+          persist-credentials: false
+      - id: "tag"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Releases are published from the main branch only."
+            exit 1
+          fi
+          version=$(sed -nE "s/^define\('PLUGIN_CATEGORYMANAGER_VERSION', '([0-9]+\.[0-9]+\.[0-9]+)'\);.*/\1/p" setup.php)
+          if [[ -z "$version" ]]; then
+            echo "::error::Version not found in setup.php."
+            exit 1
+          fi
+          # Échoue si le tag existe déjà : une version publiée n'est jamais remplacée
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$version" -f sha="$GITHUB_SHA"
+          echo "tag=$version" >> "$GITHUB_OUTPUT"
+
   publish-release:
+    needs: "tag"
     permissions:
       contents: "write"
     name: "Publish release"
     uses: "glpi-project/plugin-release-workflows/.github/workflows/publish-release.yml@v1"
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
