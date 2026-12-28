@@ -162,6 +162,28 @@ final class NativeDataServiceTest extends VisualizerTestCase
         );
     }
 
+    public function testLongAndShortRangesUseTheSameRules(): void
+    {
+        $this->login();
+        $category = $this->createCategory('CM long range');
+        $child_1 = getItemByTypeName('Entity', '_test_child_1', true);
+        $child_2 = getItemByTypeName('Entity', '_test_child_2', true);
+        $in_range = ['date' => '2026-02-10 10:00:00'];
+        $this->createTicket($category, $in_range, $child_1);
+        $this->createTicket($category, $in_range, $child_2);
+        $this->createTicket($category, $in_range + ['is_deleted' => 1], $child_1);
+        $this->createTicket($category, ['date' => '2024-02-10 10:00:00'], $child_1);
+        $this->createTicket($category, ['date' => '2026-03-01 00:00:00'], $child_1);
+
+        $this->setEntity('_test_child_1', false);
+
+        $count = static fn(string $start): array
+            => NativeDataService::getTicketCountsByCategoryInDateRange([$category], $start, '2026-03-01 00:00:00');
+        $this->assertSame([$category => 1], $count('2026-02-01'));
+        $this->assertSame([$category => 1], $count('2025-03-01'));
+        $this->assertSame([$category => 3], NativeDataService::getTicketCountsByCategory([$category]));
+    }
+
     public function testGroupCountsOnlySolvedOrClosedAssignedTickets(): void
     {
         $this->login();

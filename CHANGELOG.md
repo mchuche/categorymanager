@@ -19,7 +19,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/). Versions : [SemVer]
 - Les dates et identifiants invalides envoyés à l’API sont refusés (erreur 400).
 
 ### Corrigé
-- Erreur 504 au chargement avec beaucoup de tickets : chaque comptage parcourt les tickets une seule fois au lieu d'une fois par lot de catégories.
+- Erreur 504 au chargement avec beaucoup de tickets : chaque comptage parcourt les tickets une seule fois au lieu d'une fois par lot de catégories, et les totaux comme les longues périodes sont calculés à partir des index.
 - Les comptages ne bloquent plus les autres pages GLPI de l'utilisateur.
 
 ### Supprimé

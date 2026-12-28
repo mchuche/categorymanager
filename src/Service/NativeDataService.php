@@ -35,10 +35,15 @@ namespace GlpiPlugin\Categorymanager\Service;
 use CommonITILActor;
 use CommonITILObject;
 use DBmysql;
+use Glpi\DBAL\QueryExpression;
+use Glpi\DBAL\QuerySubQuery;
+use Glpi\DBAL\QueryUnion;
 use Group;
 use Group_Ticket;
 use ITILCategory;
 use Ticket;
+
+use function Safe\strtotime;
 
 /**
  * Données du visualiseur, lues dans la session web courante : elles sont limitées aux entités
@@ -51,6 +56,11 @@ use Ticket;
  */
 final class NativeDataService
 {
+    /**
+     * Jusqu'à cette durée, lire les tickets de la période coûte moins cher que croiser les index.
+     */
+    private const int DIRECT_READ_MAX_DAYS = 62;
+
     /**
      * Catégories ITIL visibles, au format attendu par l'interface Vue.
      *
@@ -145,7 +155,7 @@ final class NativeDataService
             return $all;
         }
 
-        return self::countTicketsByCategory($ids, []);
+        return self::countByCategoryFromIndexes($ids, []);
     }
 
     /**
@@ -157,7 +167,12 @@ final class NativeDataService
      */
     public static function getTicketCountsByCategoryInDateRange(array $ids, string $start, string $end): array
     {
-        return self::countTicketsByCategory($ids, self::dateRangeCriteria('date', $start, $end));
+        $range = self::dateRangeCriteria('date', $start, $end);
+        $days = (strtotime($end) - strtotime($start)) / DAY_TIMESTAMP;
+
+        return $days > self::DIRECT_READ_MAX_DAYS
+            ? self::countByCategoryFromIndexes($ids, $range)
+            : self::countTicketsByCategory($ids, $range);
     }
 
     /**
@@ -214,6 +229,54 @@ final class NativeDataService
             $tickets . '.itilcategories_id',
             ['FROM' => $tickets, 'WHERE' => $where],
         );
+    }
+
+    /**
+     * Même résultat que countTicketsByCategory(), sans lire les lignes de la table : elles contiennent
+     * la description des tickets, et les parcourir toutes peut dépasser la minute.
+     *
+     * Chaque sous-requête ne lit qu'un index (InnoDB y ajoute l'id du ticket). Un ticket est retenu
+     * s'il figure dans tous les filtres et pas parmi les tickets supprimés.
+     *
+     * @param list<int> $ids
+     * @param array<mixed> $range critères sur la date d'ouverture
+     *
+     * @return array<int, int>
+     */
+    private static function countByCategoryFromIndexes(array $ids, array $range): array
+    {
+        $tickets = Ticket::getTable();
+        $filters = [getEntitiesRestrictCriteria($tickets)];
+        if ($range !== []) {
+            $filters[] = $range;
+        }
+
+        $select = static fn(string $category, int $matches): array => [
+            'id',
+            new QueryExpression($category, 'category_id'),
+            new QueryExpression((string) $matches, 'matches'),
+        ];
+
+        $queries = [
+            ['SELECT' => $select(DBmysql::quoteName('itilcategories_id'), 0), 'FROM' => $tickets],
+            [
+                'SELECT' => $select('0', -count($filters) - 1),
+                'FROM'   => $tickets,
+                'WHERE'  => ['is_deleted' => 1],
+            ],
+        ];
+        foreach ($filters as $filter) {
+            $queries[] = ['SELECT' => $select('0', 1), 'FROM' => $tickets, 'WHERE' => $filter];
+        }
+
+        $visible = new QuerySubQuery([
+            'SELECT'  => ['id', 'MAX' => 'category_id AS category_id'],
+            'FROM'    => new QueryUnion($queries, false, 'indexes'),
+            'GROUPBY' => ['id'],
+            'HAVING'  => [new QueryExpression('SUM(' . DBmysql::quoteName('matches') . ') = ' . count($filters))],
+        ], 'visible');
+
+        return self::countByGroup($ids, 'visible.category_id', ['FROM' => $visible]);
     }
 
     /**
